@@ -8,11 +8,8 @@ import { BooksGrid } from "./components/books-grid";
 
 export type { BookListingType, ExchangeBook } from "./types";
 
-const DynamicTwoStepExchangeModal = dynamic(
-  () =>
-    import("@/components/student/exchange/two-step-exchange-modal").then(
-      (mod) => mod.TwoStepExchangeModal
-    ),
+const DynamicExchangeRequestModal = dynamic(
+  () => import("@/components/student/exchange/exchange-request-modal").then((mod) => mod.ExchangeRequestModal),
   { ssr: false }
 );
 
@@ -24,7 +21,6 @@ function MockBookExchangePage() {
     books,
     filteredBooks,
     currentStudentName,
-    currentStudentMajor,
     searchQuery,
     setSearchQuery,
     typeFilter,
@@ -63,33 +59,11 @@ function MockBookExchangePage() {
       />
 
       {requestingBook && (
-        <DynamicTwoStepExchangeModal
+        <DynamicExchangeRequestModal
           isOpen={!!requestingBook}
           onClose={() => setRequestingBook(null)}
-          item={{
-            id: requestingBook.id,
-            title: requestingBook.title,
-            category: "كتب ومراجع",
-            ownerName: requestingBook.owner,
-            ownerMajor: requestingBook.ownerMajor,
-            ownerPhone: requestingBook.contactPhone,
-            depositAmount: requestingBook.price
-              ? Math.max(10, Math.round(requestingBook.price * 0.8))
-              : 10,
-            dailyRate:
-              requestingBook.type === "استئجار"
-                ? requestingBook.price
-                  ? Math.max(1, Math.round(requestingBook.price / 30))
-                  : 1
-                : 0,
-            durationDays: requestingBook.rentalPeriod === "شهر" ? 30 : 90,
-            durationText: requestingBook.rentalPeriod || "فصل دراسي",
-          }}
-          currentStudent={{
-            name: currentStudentName,
-            studentId: currentStudentName.includes("ريم") ? "20221084" : undefined,
-            major: currentStudentMajor,
-          }}
+          item={{ title: requestingBook.title, category: "كتب ومراجع", ownerName: requestingBook.owner }}
+          initialFullName={currentStudentName}
         />
       )}
 

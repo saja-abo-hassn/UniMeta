@@ -206,7 +206,7 @@ export function useExchangeBooks() {
     handleAddBookSubmit,
     mock: market.mock,
     busy: market.busy,
-    requestBook: (book: ExchangeBook) => market.mock ? setRequestingBook(book) : market.request(book.id, user?.id),
+    requestBook: (book: ExchangeBook) => setRequestingBook(book),
   };
 }
 

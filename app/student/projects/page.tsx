@@ -52,6 +52,8 @@ export default function GraduationProjectsPage() {
     appliedProjects,
     newTitle,
     setNewTitle,
+    newProjectStage,
+    setNewProjectStage,
     newMajor,
     setNewMajor,
     newSupervisor,
@@ -131,8 +133,14 @@ export default function GraduationProjectsPage() {
           onSubmit={handleCreateProjectSubmit}
           newTitle={newTitle}
           onTitleChange={setNewTitle}
+          newProjectStage={newProjectStage}
+          onProjectStageChange={setNewProjectStage}
           newMajor={newMajor}
           onMajorChange={setNewMajor}
+          majors={majors}
+          majorsLoading={majorsLoading}
+          majorsError={majorsError}
+          onRetryMajors={reloadLiveData}
           newSupervisor={newSupervisor}
           onSupervisorChange={setNewSupervisor}
           newSummary={newSummary}

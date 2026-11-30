@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { apiClient } from "@/src/services/api-client";
-import { requireData } from "@/src/services/api-result";
 import { Modal } from "@/components/shared/modal";
 import type { components } from "@/types/api";
 
 type Major = components["schemas"]["Major"];
+type ProjectStage = components["schemas"]["CreateGraduationProjectRequest"]["project_stage"];
 
 interface NewProjectModalProps {
   isOpen: boolean;
@@ -14,8 +14,14 @@ interface NewProjectModalProps {
   onSubmit: (e: React.FormEvent) => void;
   newTitle: string;
   onTitleChange: (v: string) => void;
+  newProjectStage: ProjectStage | "";
+  onProjectStageChange: (v: ProjectStage | "") => void;
   newMajor: string;
   onMajorChange: (v: string) => void;
+  majors: Major[];
+  majorsLoading: boolean;
+  majorsError: string | null;
+  onRetryMajors: () => void;
   newSupervisor: string;
   onSupervisorChange: (v: string) => void;
   newSummary: string;
@@ -30,8 +36,14 @@ export function NewProjectModal({
   onSubmit,
   newTitle,
   onTitleChange,
+  newProjectStage,
+  onProjectStageChange,
   newMajor,
   onMajorChange,
+  majors,
+  majorsLoading,
+  majorsError,
+  onRetryMajors,
   newSupervisor,
   onSupervisorChange,
   newSummary,
@@ -39,28 +51,6 @@ export function NewProjectModal({
   newNeededRole,
   onNeededRoleChange,
 }: NewProjectModalProps) {
-  const [majors,setMajors]=useState<Major[]>([]);
-  const [majorsLoading,setMajorsLoading]=useState(!apiClient.isUsingMock());
-  const [majorsError,setMajorsError]=useState<string | null>(null);
-  const [majorsRetry,setMajorsRetry]=useState(0);
-  useEffect(()=>{
-    if(apiClient.isUsingMock()||!isOpen)return;
-    let active = true;
-    const controller = new AbortController();
-    setMajorsLoading(true);
-    setMajorsError(null);
-    void apiClient.all<Major>("/majors", controller.signal).then(requireData).then((items)=>{
-      if (!active) return;
-      setMajors(items);
-      setMajorsError(null);
-      if (items.length === 0) setMajorsError("لا توجد تخصصات متاحة لهذه الكلية حالياً.");
-    }).catch((error: unknown)=>{
-      if (!active) return;
-      setMajors([]);
-      setMajorsError(error instanceof Error ? `تعذر تحميل التخصصات: ${error.message}` : "تعذر تحميل التخصصات حالياً.");
-    }).finally(()=>{ if(active)setMajorsLoading(false); });
-    return ()=>{active=false;controller.abort();};
-  },[isOpen,majorsRetry]);
   if (!isOpen) return null;
 
   return (
@@ -85,6 +75,22 @@ export function NewProjectModal({
             />
           </div>
 
+          <div className="space-y-1">
+            <label htmlFor="new-project-stage" className="font-bold text-brand-ink block">نوع المشروع:</label>
+            <select
+              id="new-project-stage"
+              required
+              value={newProjectStage}
+              onChange={(e) => onProjectStageChange(e.target.value as ProjectStage | "")}
+              className="w-full px-3.5 py-2 rounded-xl border border-brand-border-soft font-semibold text-brand-ink bg-brand-surface-muted"
+            >
+              <option value="" disabled>اختر نوع المشروع</option>
+              <option value="PROJECT_1">مشروع 1</option>
+              <option value="PROJECT_2">مشروع 2</option>
+              <option value="BOTH">مشروع 1 و2</option>
+            </select>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-bold text-brand-ink block">التخصص الأكاديمي:</label>
@@ -95,13 +101,18 @@ export function NewProjectModal({
                 required={!apiClient.isUsingMock()}
                 className="w-full px-3.5 py-2 rounded-xl border border-brand-border-soft font-semibold text-brand-ink bg-brand-surface-muted"
               >
-                {!apiClient.isUsingMock() ? <><option value="">{majorsLoading ? "جارٍ تحميل التخصصات…" : majorsError ?? "اختر التخصص"}</option>{majors.map(m=><option key={m.id} value={m.name}>{m.name}</option>)}</> : <><option value="هندسة البرمجيات ونظم المعلومات">هندسة البرمجيات ونظم المعلومات</option>
-                <option value="علوم الحاسوب">علوم الحاسوب</option>
-                <option value="هندسة أنظمة الحاسوب">هندسة أنظمة الحاسوب</option>
-                <option value="الوسائط المتعددة">الوسائط المتعددة</option>
-                <option value="هندسة الميكاترونكس">هندسة الميكاترونكس</option></>}
+                {apiClient.isUsingMock() ? <>
+                  <option value="هندسة البرمجيات ونظم المعلومات">هندسة البرمجيات ونظم المعلومات</option>
+                  <option value="علوم الحاسوب">علوم الحاسوب</option>
+                  <option value="هندسة أنظمة الحاسوب">هندسة أنظمة الحاسوب</option>
+                  <option value="الوسائط المتعددة">الوسائط المتعددة</option>
+                  <option value="هندسة الميكاترونكس">هندسة الميكاترونكس</option>
+                </> : <>
+                  <option value="">{majorsLoading ? "جارٍ تحميل التخصصات…" : majorsError ?? (majors.length ? "اختر التخصص" : "لا توجد تخصصات متاحة حالياً.")}</option>
+                  {majors.map(m=><option key={m.id} value={m.name}>{m.name}</option>)}
+                </>}
               </select>
-              {!apiClient.isUsingMock() && majorsError && <div className="flex flex-wrap items-center gap-2 text-[11px] text-red-600"><span>{majorsError}</span><button type="button" onClick={() => setMajorsRetry((count) => count + 1)} disabled={majorsLoading} className="underline font-bold disabled:opacity-50">إعادة المحاولة</button></div>}
+              {majorsError && <div className="flex flex-wrap items-center gap-2 text-[11px] text-red-600"><span>{majorsError}</span><button type="button" onClick={onRetryMajors} disabled={majorsLoading} className="underline font-bold disabled:opacity-50">إعادة المحاولة</button></div>}
             </div>
 
             <div className="space-y-1">

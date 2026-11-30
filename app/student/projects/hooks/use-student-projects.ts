@@ -8,10 +8,11 @@ import { ScopeFilterType, AppliedProjectInfo } from "../types";
 
 import { apiClient } from "@/src/services/api-client";
 import { projectsService } from "@/src/services/projects-service";
-import { requireData, reportApiError } from "@/src/services/api-result";
+import { reportApiError } from "@/src/services/api-result";
 import type { components } from "@/types/api";
 
 type Major = components["schemas"]["Major"];
+type ProjectStage = components["schemas"]["CreateGraduationProjectRequest"]["project_stage"];
 
 export function useStudentProjects() {
   const { notify } = useNotifications();
@@ -42,7 +43,8 @@ export function useStudentProjects() {
   const [reloadCount, setReloadCount] = useState(0);
 
   const [newTitle, setNewTitle] = useState("");
-  const [newMajor, setNewMajor] = useState(apiClient.isUsingMock() ? "هندسة البرمجيات" : "");
+  const [newProjectStage, setNewProjectStage] = useState<ProjectStage | "">("");
+  const [newMajor, setNewMajor] = useState(apiClient.isUsingMock() ? "هندسة البرمجيات ونظم المعلومات" : "");
   const [newSupervisor, setNewSupervisor] = useState(apiClient.isUsingMock() ? "د. سارة الخطيب" : "");
   const [newSummary, setNewSummary] = useState("");
   const [newNeededRole, setNewNeededRole] = useState("");
@@ -149,7 +151,7 @@ export function useStudentProjects() {
 
   const handleCreateProjectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim()) return;
+    if (!newTitle.trim() || !newProjectStage) return;
 
     let createdProject: GraduationProject = {
       id: `proj-${Date.now()}`,
@@ -158,7 +160,7 @@ export function useStudentProjects() {
       department: "كلية الهندسة وتكنولوجيا المعلومات",
       supervisor: newSupervisor,
       leader: studentName,
-      projectScope: "مشروع 1",
+      projectScope: newProjectStage === "PROJECT_2" ? "مشروع 2" : newProjectStage === "BOTH" ? "مشروع 1 و 2" : "مشروع 1",
       members: [
         { name: studentName, role: "قائد الفريق ومطور رئيسي", major: newMajor, initials: studentInitials },
       ],
@@ -182,7 +184,7 @@ export function useStudentProjects() {
     };
 
     if (!apiClient.isUsingMock()) {
-      try { createdProject = await projectsService.create(newTitle, [newSummary, newNeededRole && `الدور المطلوب: ${newNeededRole}`, newSupervisor && `المشرف المقترح: ${newSupervisor}`].filter(Boolean).join("\n"), newMajor); }
+      try { createdProject = await projectsService.create(newTitle, [newSummary, newNeededRole && `الدور المطلوب: ${newNeededRole}`, newSupervisor && `المشرف المقترح: ${newSupervisor}`].filter(Boolean).join("\n"), newMajor, newProjectStage); }
       catch (error) { reportApiError(error); return; }
     }
     setProjects(prev => [createdProject, ...prev]);
@@ -198,6 +200,7 @@ export function useStudentProjects() {
 
     setIsNewProjectModalOpen(false);
     setNewTitle("");
+    setNewProjectStage("");
     setNewSummary("");
     setNewNeededRole("");
   };
@@ -234,6 +237,8 @@ export function useStudentProjects() {
     appliedProjects,
     newTitle,
     setNewTitle,
+    newProjectStage,
+    setNewProjectStage,
     newMajor,
     setNewMajor,
     newSupervisor,

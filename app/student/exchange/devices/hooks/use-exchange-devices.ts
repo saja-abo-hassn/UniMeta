@@ -180,7 +180,7 @@ export function useExchangeDevices() {
     handleAddDeviceSubmit,
     mock: market.mock,
     busy: market.busy,
-    requestDevice: (device: DeviceItem) => market.mock ? setRequestingDevice(device) : market.request(device.id, user?.id),
+    requestDevice: (device: DeviceItem) => setRequestingDevice(device),
   };
 }
 

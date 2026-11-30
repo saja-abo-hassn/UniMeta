@@ -26,7 +26,7 @@ export const coreTeamMembers: TeamMember[] = [
     roleEn: "Project Lead & Frontend Developer",
     roleAr: "مؤسسة وقائدة المشروع ومطورة الواجهات",
     desc: "مؤسسة وقائدة مشروع UniMeta، والمشرفة على تطوير رؤية المنصة وهندسة واجهات المستخدم التفاعلية وتنفيذها التقني.",
-    image: "/images/saja-profile.jpg",
+    image: "/saja-tabash.jpg",
     isLead: true,
     socials: {
       linkedin: "https://www.linkedin.com/in/saja-abu-hasan-259545374/",

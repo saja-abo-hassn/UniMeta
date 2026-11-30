@@ -8,11 +8,8 @@ import { DevicesGrid } from "./components/devices-grid";
 
 export type { DeviceItem } from "./types";
 
-const DynamicTwoStepExchangeModal = dynamic(
-  () =>
-    import("@/components/student/exchange/two-step-exchange-modal").then(
-      (mod) => mod.TwoStepExchangeModal
-    ),
+const DynamicExchangeRequestModal = dynamic(
+  () => import("@/components/student/exchange/exchange-request-modal").then((mod) => mod.ExchangeRequestModal),
   { ssr: false }
 );
 
@@ -34,7 +31,6 @@ function MockDeviceExchangePage() {
     setTypeFilter,
     requestingDevice,
     setRequestingDevice,
-    durationDays,
     isAddModalOpen,
     setIsAddModalOpen,
     newDeviceName,
@@ -49,7 +45,6 @@ function MockDeviceExchangePage() {
     setContactPhone,
     contactPhoneError,
     currentStudentName,
-    currentStudentMajor,
     handleAddDeviceSubmit,
     mock,
     busy,
@@ -79,28 +74,11 @@ function MockDeviceExchangePage() {
       />
 
       {requestingDevice && (
-        <DynamicTwoStepExchangeModal
+        <DynamicExchangeRequestModal
           isOpen={!!requestingDevice}
           onClose={() => setRequestingDevice(null)}
-          item={{
-            id: requestingDevice.id,
-            title: requestingDevice.name,
-            category: "أجهزة",
-            ownerName: requestingDevice.owner,
-            ownerMajor: requestingDevice.ownerMajor,
-            ownerPhone: requestingDevice.contactPhone,
-            depositAmount: parseInt(requestingDevice.deposit.replace(/\D/g, ""), 10) || 20,
-            dailyRate: requestingDevice.feeText.includes("₪")
-              ? parseInt(requestingDevice.feeText.replace(/\D/g, ""), 10) || 2
-              : 0,
-            durationDays,
-            durationText: `${durationDays} أيام (قابلة للتجديد)`,
-          }}
-          currentStudent={{
-            name: currentStudentName,
-            studentId: currentStudentName.includes("ريم") ? "20221084" : undefined,
-            major: currentStudentMajor,
-          }}
+          item={{ title: requestingDevice.name, category: "أجهزة", ownerName: requestingDevice.owner }}
+          initialFullName={currentStudentName}
         />
       )}
 

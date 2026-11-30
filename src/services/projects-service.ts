@@ -17,6 +17,7 @@ const milestoneStatus = (date: string, next: boolean): "completed" | "in_progres
 };
 type Major = components["schemas"]["Major"];
 export interface Application { id: number; project_id: number; message: string | null; status: string; created_at: string; applicant?: { id: number; full_name: string }; project?: { id: number; title: string }; }
+type ProjectStage = components["schemas"]["CreateGraduationProjectRequest"]["project_stage"];
 export const projectsService = {
   async list(knownMajors?: Major[]) {
     const [projects, majors] = await Promise.all([
@@ -55,11 +56,11 @@ export const projectsService = {
       status: p.available_slots > 0 ? "يبحث عن شركاء" : "مكتمل الفريق", problemStatement: p.problem_statement ?? "", objectives: p.goals ?? [], technologies: [], milestones,
       submissionDate: dates.length ? [...dates].sort().at(-1)! : "", academicYear: "" };
   },
-  async create(title: string, description: string, major: string) {
+  async create(title: string, description: string, major: string, projectStage: ProjectStage) {
     const majors = requireData(await apiClient.all<{id: number; name: string}>("/majors"));
     if (major && !majors.some(m=>m.name===major)) throw new Error("التخصص المحدد غير موجود. حدّث قائمة التخصصات وحاول مجددًا.");
     const project = requireData(await apiClient.post<Project>("/graduation-projects", { title, description,
-      major_id: majors.find(m=>m.name===major)?.id ?? null, project_stage: "PROJECT_1", required_members_preference: "TWO", available_slots: 2 }));
+      major_id: majors.find(m=>m.name===major)?.id ?? null, project_stage: projectStage, required_members_preference: "TWO", available_slots: 2 }));
     return this.adapt(project, major);
   },
   async apply(id: string, message: string) { return requireData(await apiClient.post<Application>(`/graduation-projects/${id}/applications`, { message })); },
