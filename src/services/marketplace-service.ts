@@ -16,6 +16,7 @@ interface OfferFields {
   price?: number;
   currency?: OfferCurrency;
   duration_days?: number;
+  /** Optional published contact number: 10 digits starting with 059 or 056. */
   contact_phone?: string | null;
 }
 export interface MarketplaceOffer extends Omit<OfferFields, "price" | "item_details"> {

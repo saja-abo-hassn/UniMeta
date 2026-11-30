@@ -134,7 +134,8 @@ export function ExchangeRequestModal({ isOpen, onClose, item, initialFullName }:
     <Modal isOpen={isOpen} onClose={onClose} size="lg">
       <Modal.Header title="طلب استعارة أو تبادل" description="أدخلي بيانات مقدم الطلب ووقّعي داخل اللوحة." onClose={onClose} />
       <form onSubmit={(event) => { event.preventDefault(); validateAndExplain(); }}>
-        <Modal.Body className="space-y-4 p-5 sm:p-6" dir="rtl">
+        <Modal.Body className="p-5 sm:p-6">
+          <div className="space-y-4" dir="rtl">
           <div className="rounded-xl border border-brand-border-soft bg-brand-surface-muted px-4 py-3 text-sm">
             <p className="font-bold text-brand-ink">{item.title}</p>
             <p className="mt-1 text-xs text-brand-muted">{item.category} · صاحب العرض: {item.ownerName}</p>
@@ -196,6 +197,7 @@ export function ExchangeRequestModal({ isOpen, onClose, item, initialFullName }:
             النموذج جاهز للواجهة، لكن الإرسال متوقف مؤقتاً: الـ API الحالي لا يحفظ بيانات الهوية والجوال والتوقيع، ولا يوفّر مراجعة الأدمن. لن تُرسل هذه البيانات أو تُحفظ قبل تجهيز عقد الباك.
           </div>
           {signatureDataUrl && <span className="sr-only">تم رسم توقيع PNG في الذاكرة المؤقتة لهذه النافذة.</span>}
+          </div>
         </Modal.Body>
         <Modal.Footer className="justify-between">
           <button type="button" onClick={onClose} className="rounded-xl border border-brand-border-soft px-4 py-2.5 text-xs font-bold text-brand-muted hover:bg-white">إغلاق</button>

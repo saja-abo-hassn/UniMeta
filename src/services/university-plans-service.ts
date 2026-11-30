@@ -4,8 +4,9 @@ import { ApiError, requireData } from "./api-result";
 
 export type UniversityPlan = components["schemas"]["AdminAcademicPlan"];
 export type CreateUniversityPlan = components["schemas"]["CreateAcademicPlanRequest"];
+export type CreateUniversityPlanWithFile = Omit<components["schemas"]["CreateAcademicPlanWithFileRequest"], "file">;
 export type UpdateUniversityPlanDetails = components["schemas"]["UpdateAcademicPlanDetailsRequest"];
-export type AdminMajorOption = components["schemas"]["Major"];
+export type AdminMajorOption = components["schemas"]["AdminMajor"];
 
 function isAdminMajor(value: unknown): value is AdminMajorOption {
   if (!value || typeof value !== "object") return false;
@@ -28,6 +29,19 @@ export const universityPlansService = {
 
   async create(input: CreateUniversityPlan): Promise<UniversityPlan> {
     return requireData(await apiClient.post<UniversityPlan>("/admin/academic-plans", input));
+  },
+
+  async createWithFile(input: CreateUniversityPlanWithFile, file: File): Promise<UniversityPlan> {
+    const body = new FormData();
+    body.append("major_id", String(input.major_id));
+    body.append("plan_name", input.plan_name);
+    body.append("plan_year", String(input.plan_year));
+    body.append("total_required_hours", String(input.total_required_hours));
+    if (input.college) body.append("college", input.college);
+    if (input.degree) body.append("degree", input.degree);
+    if (input.semesters_count !== undefined) body.append("semesters_count", String(input.semesters_count));
+    body.append("file", file, file.name);
+    return requireData(await apiClient.upload<UniversityPlan>("/admin/academic-plans", body));
   },
 
   async updateDetails(id: number, input: UpdateUniversityPlanDetails): Promise<void> {

@@ -192,8 +192,8 @@ export function AcademicHeader({
               <span className="font-mono font-bold text-brand-primary">{selectedPlan.pdfFilename || `${selectedPlan.major}.pdf`}</span>
             </div>
             <div className="flex justify-between items-center pb-2 border-b border-brand-border-soft/60">
-              <span className="text-brand-muted">مسار حفظ الملف:</span>
-              <span className="font-mono text-[11px] text-brand-hover-medium">public{selectedPlan.pdfUrl}</span>
+              <span className="text-brand-muted">طريقة الوصول إلى الملف:</span>
+              <span className="font-mono text-[11px] text-brand-hover-medium">{selectedPlan.pdfUrl?.startsWith("/api/backend/") ? "تحميل آمن من الخادم" : `public${selectedPlan.pdfUrl}`}</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-brand-muted">سعر الساعة المعتمد:</span>

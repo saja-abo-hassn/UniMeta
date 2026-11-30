@@ -2,12 +2,10 @@ import { apiClient } from "./api-client";
 import { requireData } from "./api-result";
 import type { GraduationProject } from "../data/graduation-projects-data";
 import type { components } from "@/types/api";
-// The latest Alaa integration commit adds these detail fields to the runtime payload;
-// generated OpenAPI types in this branch have not been refreshed yet.
+// Detail fields added to the Laravel contract (GET /graduation-projects/{id}); all nullable.
 type Project = components["schemas"]["GraduationProject"] & {
   supervisor_name?: string | null; department?: string | null; problem_statement?: string | null;
-  goals?: string[] | null; open_roles?: string[] | null;
-  milestones?: { title: string; due_date: string }[] | null;
+  goals?: string[] | null; open_roles?: string[] | null; milestones?: { title: string; due_date: string }[] | null;
   members?: { id: number; full_name: string; role: "OWNER" | "MEMBER"; joined_at: string }[];
 };
 const initials = (name: string) => name.split(" ").filter(Boolean).map(n => n[0]).slice(0, 2).join("");
@@ -36,6 +34,7 @@ export const projectsService = {
     const majorName = majors.data?.find((major) => major.id === project.major_id)?.name ?? "";
     return this.adapt(project, majorName);
   },
+  // DELETE /graduation-projects/{id}: owner only; 422 once the team has members.
   async remove(id: string): Promise<void> {
     const response = await apiClient.delete(`/graduation-projects/${encodeURIComponent(id)}`);
     if (response.status === 422) throw new Error("لا يمكن حذف إعلان انضم إلى فريقه أعضاء.");

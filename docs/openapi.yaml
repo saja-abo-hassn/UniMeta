@@ -5360,6 +5360,7 @@ paths:
         - 'Completion modules'
       summary: 'GET /admin/majors'
       operationId: api_v1_completion_get_admin_majors
+      description: 'Any active admin. Paginated (per_page up to 100, default 15): send id as major_id when creating a plan.'
       parameters:
         -
           $ref: '#/components/parameters/Page'
@@ -5367,26 +5368,11 @@ paths:
           $ref: '#/components/parameters/PerPage'
       responses:
         200:
-          description: 'Successful operation. The representation is documented in completion-contracts.md.'
+          description: 'Majors by id ascending. Only majors that exist in the database are returned; an empty table is data: [].'
           content:
             application/json:
               schema:
-                type: object
-                required:
-                  - data
-                properties:
-                  data:
-                    nullable: true
-                    oneOf:
-                      -
-                        type: object
-                        additionalProperties: true
-                      -
-                        type: array
-                        items:
-                          type: object
-                          additionalProperties: true
-                additionalProperties: true
+                $ref: '#/components/schemas/AdminMajorList'
         401:
           $ref: '#/components/responses/Unauthenticated'
         403:
@@ -5609,10 +5595,14 @@ paths:
         Super Admin only (a moderator, a student and a guest are refused). Creates an academic plan; it is listed immediately by GET /academic-plans for students. The same major cannot have two plans with the same plan_name and plan_year (422 on plan_name).
       requestBody:
         required: true
+        description: 'JSON without a file, or multipart/form-data to save the plan and its PDF in one request.'
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateAcademicPlanRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateAcademicPlanWithFileRequest'
       responses:
         201:
           description: 'The created plan.'
@@ -5658,6 +5648,103 @@ paths:
           $ref: '#/components/responses/NotFound'
         422:
           $ref: '#/components/responses/ValidationFailed'
+  '/admin/academic-plans/{id}/file':
+    post:
+      tags:
+        - 'Completion modules'
+      summary: 'POST /admin/academic-plans/{id}/file'
+      operationId: api_v1_completion_post_admin_academic_plans_id_file
+      description: >-
+        Super Admin only. Attaches the official PDF of an existing plan, replacing any previous one. PDF only (extension, detected content type and PDF header must agree); the default size limit is 4 MiB (4096 KiB). Rate limited per admin.
+      parameters:
+        -
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        200:
+          description: 'The plan with its new file.'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AdminAcademicPlan'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        413:
+          $ref: '#/components/responses/PayloadTooLarge'
+        422:
+          $ref: '#/components/responses/ValidationFailed'
+        429:
+          $ref: '#/components/responses/RateLimited'
+  '/academic-plans/{id}/file':
+    get:
+      tags:
+        - 'Completion modules'
+      summary: 'GET /academic-plans/{id}/file'
+      operationId: api_v1_completion_get_academic_plans_id_file
+      description: >-
+        STUDENT only. Streams the plan's PDF as an attachment; there is no public storage URL. An unknown plan or a plan without a file is a 404. Rate limited per student.
+      parameters:
+        -
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: The PDF.
+          headers:
+            Content-Disposition:
+              description: 'attachment; filename="academic-plan-{id}.pdf".'
+              schema:
+                type: string
+            Content-Length:
+              schema:
+                type: integer
+            X-Content-Type-Options:
+              description: Always nosniff.
+              schema:
+                type: string
+            Cache-Control:
+              description: private, no-store.
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        429:
+          $ref: '#/components/responses/RateLimited'
   /admin/interest-categories:
     get:
       tags:
@@ -7339,6 +7426,75 @@ components:
               type: integer
             semester:
               type: integer
+    AcademicPlanFile:
+      type: object
+      nullable: true
+      additionalProperties: false
+      required: [filename, mime_type, size, download_path]
+      description: The plan's official PDF, or null when it has none.
+      properties:
+        filename:
+          type: string
+        mime_type:
+          type: string
+          enum: [application/pdf]
+        size:
+          type: integer
+          description: Bytes.
+        download_path:
+          type: string
+          description: Relative to /api/v1; download it with the student's token.
+    AdminMajor:
+      type: object
+      additionalProperties: false
+      required: [id, name, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        created_at:
+          type: string
+          nullable: true
+        updated_at:
+          type: string
+          nullable: true
+    AdminMajorList:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminMajor'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    CreateAcademicPlanWithFileRequest:
+      type: object
+      required: [major_id, plan_name, plan_year, total_required_hours]
+      description: The same fields as CreateAcademicPlanRequest as form fields, plus the optional PDF.
+      properties:
+        major_id:
+          type: integer
+        plan_name:
+          type: string
+          maxLength: 255
+        plan_year:
+          type: integer
+        total_required_hours:
+          type: integer
+        college:
+          type: string
+        degree:
+          type: string
+          enum: [BACHELOR, MASTER]
+        semesters_count:
+          type: integer
+        file:
+          type: string
+          format: binary
+          description: PDF only, up to 4 MiB by default.
     CreateAcademicPlanRequest:
       type: object
       required: [major_id, plan_name, plan_year, total_required_hours]
@@ -7374,8 +7530,10 @@ components:
     AdminAcademicPlan:
       type: object
       additionalProperties: false
-      required: [id, major_id, plan_name, plan_year, total_required_hours, college, degree, semesters_count, created_at, updated_at]
+      required: [id, major_id, plan_name, plan_year, total_required_hours, college, degree, semesters_count, file, created_at, updated_at]
       properties:
+        file:
+          $ref: '#/components/schemas/AcademicPlanFile'
         id:
           type: integer
         major_id:
@@ -7800,9 +7958,11 @@ components:
     AcademicPlan:
       type: object
       additionalProperties: false
-      required: [id, major_id, plan_name, plan_year, total_required_hours]
+      required: [id, major_id, plan_name, plan_year, total_required_hours, file]
       description: 'No status or university field, because they are unresolved (Q-32, Q-33).'
       properties:
+        file:
+          $ref: '#/components/schemas/AcademicPlanFile'
         id:
           type: integer
         major_id:

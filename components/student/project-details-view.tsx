@@ -87,6 +87,7 @@ export function ProjectDetailsView({ id }: { id: string }) {
       if (isSubmitting) return;
       setIsSubmitting(true);
       try {
+        // POST /graduation-projects/{id}/applications: the stage and role travel in the message.
         await projectsService.apply(project.id, [applicantStage, applicantRole, applicantMessage].filter(Boolean).join("\n"));
       } catch (error) {
         setStageError(error instanceof Error ? error.message : "تعذر إرسال طلب الانضمام.");

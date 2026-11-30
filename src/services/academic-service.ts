@@ -1,8 +1,9 @@
 import { apiClient } from "./api-client";
 import { requireData } from "./api-result";
 import { StudyPlan } from "../data/study-plans-data";
+import type { components } from "@/types/api";
 
-interface Plan { id: number; major_id: number; plan_name: string; total_required_hours: number; }
+type Plan = components["schemas"]["AcademicPlan"];
 interface PlanCourse { course_id: number; course_code: string; course_name: string; credit_hours: number; description: string | null; requirement_category_id:number|null; }
 interface Requirement {id:number;scope:string;kind:string;required_hours:number;}
 interface Attempt { id: number; course_id: number; attempt_number: number; grade: string | null; }
@@ -53,7 +54,10 @@ export const academicService = {
         compulsoryCredits: requirements.filter(r=>r.kind==="MANDATORY").reduce((n,r)=>n+r.required_hours,0),
         electiveCredits: requirements.filter(r=>r.kind==="ELECTIVE").reduce((n,r)=>n+r.required_hours,0),
         semestersCount: detailResponse.semesters_count ?? 0, hourlyRate: Number(detailResponse.tuition_rate?.hourly_rate ?? 0),
-        description: plan.plan_name, courses: courses.map(course => {
+        description: plan.plan_name,
+        pdfUrl: plan.file ? `/api/backend/academic-plans/${plan.id}/file` : undefined,
+        pdfFilename: plan.file?.filename,
+        courses: courses.map(course => {
           courseIds.set(`${plan.id}:${course.course_code}`, course.course_id);
           if (plan.id === assignmentResponse.data?.academic_plan_id) {
             const latest = attempts.filter(a => a.course_id === course.course_id).sort((a,b) => b.attempt_number-a.attempt_number)[0];

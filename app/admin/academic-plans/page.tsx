@@ -62,7 +62,8 @@ export default function AdminAcademicPlansPage() {
   }, []);
 
   useEffect(() => {
-    void loadPlans();
+    const timer = window.setTimeout(() => void loadPlans(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadPlans]);
 
   const loadMajors = useCallback(async () => {
@@ -102,6 +103,11 @@ export default function AdminAcademicPlansPage() {
     setIsFormOpen(true);
   };
 
+  const selectedStudyPlan = initialStudyPlans.find((plan) => plan.id === form.selectedPlanId);
+  const selectedMajor = selectedStudyPlan
+    ? majorOptions.find((major) => normalizeMajorName(major.name) === normalizeMajorName(selectedStudyPlan.major))
+    : undefined;
+
   const savePlan = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSaving(true);
@@ -117,7 +123,19 @@ export default function AdminAcademicPlansPage() {
         });
         setNotice("تم تحديث تفاصيل الخطة.");
       } else {
-        throw new Error("عقد الخادم لا يدعم رفع PDF وربطه بالخطة بعد؛ لم يتم إرسال أو حفظ أي ملف.");
+        if (!selectedStudyPlan || !selectedMajor || !planPdf) {
+          throw new Error("اختر خطة وتخصصاً موثقاً وأرفق ملف PDF قبل الإضافة.");
+        }
+        await universityPlansService.createWithFile({
+          major_id: selectedMajor.id,
+          plan_name: selectedStudyPlan.major,
+          plan_year: Number(form.planYear),
+          total_required_hours: selectedStudyPlan.totalCredits,
+          college: selectedStudyPlan.college,
+          degree: selectedStudyPlan.degree === "ماجستير" ? "MASTER" : "BACHELOR",
+          semesters_count: selectedStudyPlan.semestersCount,
+        }, planPdf);
+        setNotice("تمت إضافة الخطة وملفها. ستظهر ضمن الخطط التي يجلبها الطالب من الخادم.");
       }
 
       setIsFormOpen(false);
@@ -145,11 +163,6 @@ export default function AdminAcademicPlansPage() {
     }
   };
 
-  const selectedStudyPlan = initialStudyPlans.find((plan) => plan.id === form.selectedPlanId);
-  const selectedMajor = selectedStudyPlan
-    ? majorOptions.find((major) => normalizeMajorName(major.name) === normalizeMajorName(selectedStudyPlan.major))
-    : undefined;
-
   return (
     <PermissionGuard superAdminOnly>
       <section className="space-y-6" dir="rtl">
@@ -175,7 +188,7 @@ export default function AdminAcademicPlansPage() {
         </header>
 
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="note">
-          اختر خطة من الخطط الأصلية. قائمة البداية تحتوي 11 خطة؛ الإضافة مع PDF تحتاج دعم رفع وربط الملف في الباك قبل تفعيل الحفظ. الحذف متاح للمسؤول العام، ويرفضه الخادم إذا كانت الخطة مرتبطة بطلاب.
+          اختر خطة من الخطط الأصلية وأرفق ملف PDF. يدرج الخادم الخطة الجديدة في قائمة الطالب حسب العقد الحالي؛ حذف خطة مرتبطة بطلاب يرفضه الخادم.
         </div>
 
         {notice && <p className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800" role="status">{notice}</p>}
@@ -234,13 +247,15 @@ export default function AdminAcademicPlansPage() {
                         <label htmlFor="plan-pdf" className="mb-1.5 block text-sm font-bold text-brand-ink">ملف الخطة (PDF)</label>
                         <input id="plan-pdf" required type="file" accept="application/pdf,.pdf" onChange={(event) => {
                           const file = event.target.files?.[0] ?? null;
-                          setPlanPdf(file && (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) ? file : null);
-                          setActionError(file && file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf") ? "الرجاء اختيار ملف PDF." : "");
+                          const isPdf = !!file && (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
+                          const isWithinLimit = !!file && file.size <= 4 * 1024 * 1024;
+                          setPlanPdf(isPdf && isWithinLimit ? file : null);
+                          setActionError(file && !isPdf ? "الرجاء اختيار ملف PDF." : file && !isWithinLimit ? "يجب ألا يتجاوز حجم ملف PDF أربعة ميغابايت." : "");
                         }} className="w-full rounded-xl border border-brand-border-soft bg-white px-3 py-2.5 text-sm file:me-3 file:rounded-lg file:border-0 file:bg-brand-surface-blue file:px-3 file:py-2 file:font-bold file:text-brand-primary" />
                         {planPdf && <p className="mt-1 text-xs text-brand-muted">الملف المحدد: {planPdf.name}</p>}
                       </div>
                     </div>
-                    <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-900" role="note">عقد `POST /admin/academic-plans` يقبل JSON ولا يقبل ملفاً، ولا يوجد مسار موثق لرفع PDF أو إرجاع رابطه للطالب. لذلك الحفظ متوقف حالياً حتى لا تُنشأ خطة بدون ملفها.</p>
+                    <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-900" role="note">يرسل النموذج بيانات الخطة وملف PDF معاً عبر `POST /admin/academic-plans` بصيغة multipart/form-data.</p>
                   </>
                 )}
 
@@ -270,8 +285,8 @@ export default function AdminAcademicPlansPage() {
 
                 {actionError && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{actionError}</p>}
                 <div className="flex flex-wrap gap-3 border-t border-brand-border-soft pt-4">
-                  <button type="submit" disabled={isSaving || !editingPlan} title={!editingPlan ? "رفع PDF غير مدعوم في عقد الباك الحالي" : undefined} className="rounded-xl bg-brand-primary px-5 py-3 text-sm font-bold text-white disabled:opacity-60">
-                    {isSaving ? "جارٍ الحفظ..." : editingPlan ? "حفظ التعديلات" : "الإضافة تنتظر دعم PDF من الباك"}
+                  <button type="submit" disabled={isSaving || (!editingPlan && (!selectedStudyPlan || !selectedMajor || !planPdf || areMajorsLoading || !!majorsError))} className="rounded-xl bg-brand-primary px-5 py-3 text-sm font-bold text-white disabled:opacity-60">
+                    {isSaving ? "جارٍ الحفظ..." : editingPlan ? "حفظ التعديلات" : "إضافة الخطة"}
                   </button>
                   <button type="button" disabled={isSaving} onClick={() => setIsFormOpen(false)} className="rounded-xl border border-brand-border-soft px-5 py-3 text-sm font-bold text-brand-ink disabled:opacity-60">إلغاء</button>
                 </div>
