@@ -141,7 +141,7 @@ export function AcademicStatsProvider({ children }: { children: React.ReactNode 
     } catch {
       // ignore
     }
-  }, [selectedPlanId, hasPlanSelected, courseGrades, customCourses, courseOverrides, isLoaded]);
+  }, [selectedPlanId, hasPlanSelected, courseGrades, customCourses, courseOverrides, isLoaded, live]);
 
   const selectedPlan = useMemo(() => {
     return plans.find((p) => p.id === selectedPlanId) || plans[0] || { ...initialStudyPlans[0], id: "", courses: [], totalCredits: 0, hourlyRate: 0 };
@@ -181,7 +181,7 @@ export function AcademicStatsProvider({ children }: { children: React.ReactNode 
   const setHasPlanSelected = useCallback((hasPlan: boolean) => {
     if (live) return;
     setHasPlanSelectedState(hasPlan);
-  }, []);
+  }, [live]);
 
   const setCourseGrade = useCallback((courseCode: string, grade: number | undefined) => {
     if (live) {
@@ -225,7 +225,7 @@ export function AcademicStatsProvider({ children }: { children: React.ReactNode 
       copy[courseCode] = { ...current, isCompleted: shouldComplete };
       return copy;
     });
-  }, []);
+  }, [live]);
 
   const updateCourseCredits = useCallback((courseCode: string, credits: number) => {
     if (live) { reportApiError(new Error("هذه العملية غير متاحة حاليًا.")); return; }
@@ -237,7 +237,7 @@ export function AcademicStatsProvider({ children }: { children: React.ReactNode 
         credits: validCredits,
       },
     }));
-  }, []);
+  }, [live]);
 
   const updateCourseDetails = useCallback(
     (
@@ -290,7 +290,7 @@ export function AcademicStatsProvider({ children }: { children: React.ReactNode 
         [course.code]: Math.min(100, Math.max(0, initialGrade)),
       }));
     }
-  }, []);
+  }, [live]);
 
   const removeCustomCourse = useCallback((courseCode: string) => {
     if (live) { reportApiError(new Error("هذه العملية غير متاحة حاليًا.")); return; }
@@ -305,7 +305,7 @@ export function AcademicStatsProvider({ children }: { children: React.ReactNode 
       delete copy[courseCode];
       return copy;
     });
-  }, []);
+  }, [live]);
 
   const resetCourseGrades = useCallback(() => {
     if (live) { void Promise.all(Object.keys(courseGrades).map(code => academicService.grade(selectedPlanId, code, undefined))).then(() => setCourseGrades({})).catch(reportApiError); return; }
@@ -320,7 +320,7 @@ export function AcademicStatsProvider({ children }: { children: React.ReactNode 
     setCourseGrades(INITIAL_SEED_GRADES);
     setCustomCourses([]);
     setCourseOverrides({});
-  }, []);
+  }, [live]);
 
   const value = useMemo<AcademicStatsValue>(
     () => ({

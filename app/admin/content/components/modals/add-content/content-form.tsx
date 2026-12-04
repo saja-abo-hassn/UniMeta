@@ -12,8 +12,9 @@ interface ContentFormProps {
   values: ContentFormValues;
   errors: ContentFormErrors;
   courses: CourseOption[];
+  courseSelectResetKey: string;
   uploadState: ContentUploadState;
-  onCourseChange: (course: CourseOption) => void;
+  onCourseChange: (course: CourseOption | null) => void;
   onValuesChange: (updater: (prev: ContentFormValues) => ContentFormValues) => void;
   onFileSelect: (file: File) => void;
   onFileRemove: () => void;
@@ -23,6 +24,7 @@ export function ContentForm({
   values,
   errors,
   courses,
+  courseSelectResetKey,
   uploadState,
   onCourseChange,
   onValuesChange,
@@ -38,11 +40,17 @@ export function ContentForm({
       )}
 
       <CourseSelect
+        key={courseSelectResetKey}
         courses={courses}
         selectedCourseId={values.courseId}
         onChange={onCourseChange}
         error={errors.courseId}
       />
+      {courses.length === 0 && !errors.courseId && (
+        <p className="-mt-2 text-[11px] text-brand-muted" role="status">
+          اختر خطة لعرض موادها. إذا لم تظهر مادة، فقد لا يوجد لها سجل مكتبة مطابق بعد.
+        </p>
+      )}
 
       <ContentTypeSelect
         type={values.type}

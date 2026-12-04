@@ -6,7 +6,6 @@ import {
   useAcademicStats,
   AcademicStatsValue,
 } from "./academic-stats-context";
-import { StudyPlan, Course } from "@/src/data/study-plans-data";
 
 export type { CourseOverride } from "./academic-stats-context";
 

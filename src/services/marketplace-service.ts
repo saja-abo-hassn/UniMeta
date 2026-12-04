@@ -19,6 +19,7 @@ interface OfferFields {
   /** Optional published contact number: 10 digits starting with 059 or 056. */
   contact_phone?: string | null;
 }
+type CreateOfferFields = Pick<OfferFields, "title" | "description" | "item_type" | "item_condition" | "contact_phone"> & { offer_type: "LOAN" };
 export interface MarketplaceOffer extends Omit<OfferFields, "price" | "item_details"> {
   id: number;
   owner: { id: number; full_name: string };
@@ -55,7 +56,7 @@ export const marketplaceService = {
   async offers(kind: MarketplaceKind, signal?: AbortSignal) {
     return requireData(await apiClient.all<MarketplaceOffer>("/marketplace/offers?item_type=" + kind, signal));
   },
-  async publish(fields: OfferFields) {
+  async publish(fields: CreateOfferFields) {
     return requireData(await apiClient.post<MarketplaceOffer>("/marketplace/offers", fields));
   },
   async request(id: string, message: string) {

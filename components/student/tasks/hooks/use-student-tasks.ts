@@ -55,7 +55,7 @@ export function useStudentTasks() {
     } finally {
       setIsLoaded(true);
     }
-  }, [storageKey]);
+  }, [storageKey, user]);
 
   const saveTasks = (newTasks: StudentTaskItem[]) => {
     setTasks(newTasks);

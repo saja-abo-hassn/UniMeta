@@ -1,158 +1,152 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import {
-  ORIENTATION_QUESTIONS,
-  TraitKey,
-  calculateOrientationResult,
-  QuizResultCalculation,
-  STORAGE_QUIZ_PROGRESS_KEY,
-  STORAGE_QUIZ_RESULT_KEY,
-} from "@/src/data/major-orientation-config";
-import { useStudyPlan } from "@/src/contexts/study-plan-context";
-import { useNotifications } from "@/src/contexts/notifications-context";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { apiClient } from "@/src/services/api-client";
+import { ApiError } from "@/src/services/api-result";
+import { interestsService, type ActiveInterestTest, type InterestAttempt, type InterestResult } from "@/src/services/interests-service";
+
+type ScreenState = "loading" | "ready" | "in_progress" | "finished" | "unavailable" | "error";
+const EMPTY_QUESTIONS: ActiveInterestTest["questions"] = [];
 
 export function useInterestsQuiz() {
-  const router = useRouter();
-  const [, startTransition] = useTransition();
-  const { selectPlan } = useStudyPlan();
-  const { notify } = useNotifications();
+  const [screen, setScreen] = useState<ScreenState>("loading");
+  const [test, setTest] = useState<ActiveInterestTest | null>(null);
+  const [attempt, setAttempt] = useState<InterestAttempt | null>(null);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [result, setResult] = useState<InterestResult | null>(null);
+  const [hasRestoredProgress, setHasRestoredProgress] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const [currentIdx, setCurrentIdx] = useState<number>(0);
-  const [answers, setAnswers] = useState<Record<number, TraitKey>>({});
-  const [quizFinished, setQuizFinished] = useState<boolean>(false);
-  const [result, setResult] = useState<QuizResultCalculation | null>(null);
-  const [hasRestoredProgress, setHasRestoredProgress] = useState<boolean>(false);
-  const [isApplyingPlan, setIsApplyingPlan] = useState<boolean>(false);
-
-  useEffect(() => {
+  const load = useCallback(async (signal?: AbortSignal) => {
+    setScreen("loading");
+    setError(null);
+    if (apiClient.isUsingMock()) {
+      setScreen("error");
+      setError("اختبار الميول يحتاج اتصالاً بالخادم، وهو غير متاح في وضع البيانات التجريبية.");
+      return;
+    }
     try {
-      const savedProgress = localStorage.getItem(STORAGE_QUIZ_PROGRESS_KEY);
-      if (savedProgress) {
-        const parsed = JSON.parse(savedProgress);
-        if (parsed.answers && typeof parsed.answers === "object") {
-          // Restore persisted quiz progress only after hydration to avoid server/client markup drift.
-          // eslint-disable-next-line react-hooks/set-state-in-effect
-          setAnswers(parsed.answers);
-          if (typeof parsed.currentIdx === "number") {
-            setCurrentIdx(Math.min(parsed.currentIdx, ORIENTATION_QUESTIONS.length - 1));
-          }
-          if (parsed.isFinished && parsed.result) {
-            setResult(parsed.result);
-            setQuizFinished(true);
-          } else if (Object.keys(parsed.answers).length > 0) {
-            setHasRestoredProgress(true);
-          }
+      const activeTest = await interestsService.activeTest(signal);
+      if (!activeTest) {
+        setTest(null);
+        setAttempt(null);
+        setScreen("unavailable");
+        return;
+      }
+      setTest(activeTest);
+
+      const attempts = await interestsService.attempts(signal);
+      const latestInProgress = attempts.find((item) => item.status === "IN_PROGRESS");
+      if (latestInProgress) {
+        const savedAttempt = await interestsService.attempt(latestInProgress.id, signal);
+        if (savedAttempt.status === "IN_PROGRESS") {
+          const restoredAnswers = Object.fromEntries(savedAttempt.answers.map((answer) => [answer.question_id, answer.option_id]));
+          const firstUnanswered = savedAttempt.questions.findIndex((question) => restoredAnswers[question.id] === undefined);
+          setAttempt(savedAttempt);
+          setAnswers(restoredAnswers);
+          setHasRestoredProgress(true);
+          setCurrentIdx(firstUnanswered === -1 ? Math.max(savedAttempt.questions.length - 1, 0) : firstUnanswered);
+          setScreen("in_progress");
+          return;
         }
       }
-    } catch {}
+      setAttempt(null);
+      setAnswers({});
+      setHasRestoredProgress(false);
+      setCurrentIdx(0);
+      setScreen("ready");
+    } catch (loadError) {
+      if (loadError instanceof Error && loadError.name === "AbortError") return;
+      setScreen("error");
+      setError(loadError instanceof Error ? loadError.message : "تعذر تحميل اختبار الميول.");
+    }
   }, []);
 
-  const persistProgress = (
-    nextAnswers: Record<number, TraitKey>,
-    nextIdx: number,
-    isFinished: boolean = false,
-    calculatedResult: QuizResultCalculation | null = null
-  ) => {
+  useEffect(() => {
+    const controller = new AbortController();
+    void Promise.resolve().then(() => load(controller.signal));
+    return () => controller.abort();
+  }, [load]);
+
+  const questions = attempt?.questions ?? test?.questions ?? EMPTY_QUESTIONS;
+  const currentQuestion = questions[currentIdx] ?? null;
+  const progressPercent = questions.length ? Math.round(((currentIdx + 1) / questions.length) * 100) : 0;
+  const selectedOptionId = currentQuestion ? answers[currentQuestion.id] : undefined;
+
+  const startNewAttempt = useCallback(async () => {
+    if (!test || busy) return;
+    if (attempt?.status === "IN_PROGRESS" && !window.confirm("بدء اختبار جديد سيُنهي المحاولة الحالية غير المكتملة. هل تريد المتابعة؟")) return;
+    setBusy(true);
+    setError(null);
     try {
-      localStorage.setItem(
-        STORAGE_QUIZ_PROGRESS_KEY,
-        JSON.stringify({
-          answers: nextAnswers,
-          currentIdx: nextIdx,
-          isFinished,
-          result: calculatedResult,
-          updatedAt: new Date().toISOString(),
-        })
-      );
-      if (isFinished && calculatedResult) {
-        localStorage.setItem(STORAGE_QUIZ_RESULT_KEY, JSON.stringify(calculatedResult));
-        window.dispatchEvent(new Event("unimeta_orientation_result_updated"));
-      }
-    } catch {}
-  };
+      const newAttempt = await interestsService.start(test.id);
+      setAttempt(newAttempt);
+      setAnswers(Object.fromEntries(newAttempt.answers.map((answer) => [answer.question_id, answer.option_id])));
+      setHasRestoredProgress(false);
+      setCurrentIdx(0);
+      setResult(null);
+      setScreen("in_progress");
+    } catch (startError) {
+      setError(startError instanceof Error ? startError.message : "تعذر بدء الاختبار.");
+    } finally {
+      setBusy(false);
+    }
+  }, [attempt, busy, test]);
 
-  const handleSelectOption = (trait: TraitKey) => {
-    const questionId = ORIENTATION_QUESTIONS[currentIdx].id;
-    const nextAnswers = { ...answers, [questionId]: trait };
+  const handleSelectOption = useCallback(async (optionId: number) => {
+    if (!attempt || !currentQuestion || busy) return;
+    const nextAnswers = { ...answers, [currentQuestion.id]: optionId };
+    const answerRows = Object.entries(nextAnswers).map(([questionId, selectedId]) => ({ question_id: Number(questionId), option_id: selectedId }));
     setAnswers(nextAnswers);
-
-    if (currentIdx + 1 < ORIENTATION_QUESTIONS.length) {
-      const nextIdx = currentIdx + 1;
-      setCurrentIdx(nextIdx);
-      persistProgress(nextAnswers, nextIdx, false, null);
-    } else {
-      const finalResult = calculateOrientationResult(nextAnswers);
-      setResult(finalResult);
-      setQuizFinished(true);
-      persistProgress(nextAnswers, currentIdx, true, finalResult);
-
-      notify({
-        type: "general",
-        title: "اكتمل مقياس الميول الأكاديمية! 🎯",
-        message: `التخصص الأنسب لك هو: ${finalResult.topMajor.majorName} بنسبة توافق ${finalResult.topMajor.matchPercentage}%.`,
-        playSound: true,
-      });
+    setBusy(true);
+    setError(null);
+    try {
+      const saved = await interestsService.saveAnswers(attempt.id, answerRows);
+      setAttempt(saved);
+      if (currentIdx + 1 < questions.length) {
+        setCurrentIdx((index) => index + 1);
+      } else {
+        const submitted = await interestsService.submit(attempt.id);
+        setAttempt({ ...saved, status: "SUBMITTED" });
+        setResult(submitted);
+        setScreen("finished");
+      }
+    } catch (saveError) {
+      setError(saveError instanceof ApiError && saveError.status === 422
+        ? "تعذر حفظ الإجابة أو إكمال الاختبار. حدّث الصفحة وحاول مجدداً."
+        : saveError instanceof Error ? saveError.message : "تعذر حفظ الإجابة.");
+    } finally {
+      setBusy(false);
     }
-  };
+  }, [answers, attempt, busy, currentIdx, currentQuestion, questions.length]);
 
-  const handlePrevious = () => {
-    if (currentIdx > 0) {
-      const prevIdx = currentIdx - 1;
-      setCurrentIdx(prevIdx);
-      persistProgress(answers, prevIdx, false, null);
+  const handlePrevious = useCallback(() => {
+    if (!busy) setCurrentIdx((index) => Math.max(0, index - 1));
+  }, [busy]);
+
+  const handleRestart = useCallback(() => {
+    if (attempt?.status === "IN_PROGRESS") {
+      void startNewAttempt();
+      return;
     }
-  };
-
-  const handleRestart = () => {
-    setCurrentIdx(0);
+    setAttempt(null);
     setAnswers({});
-    setQuizFinished(false);
     setResult(null);
     setHasRestoredProgress(false);
-    try {
-      localStorage.removeItem(STORAGE_QUIZ_PROGRESS_KEY);
-    } catch {}
-  };
+    setCurrentIdx(0);
+    setError(null);
+    setScreen(test ? "ready" : "loading");
+  }, [attempt, startNewAttempt, test]);
 
-  const handleChoosePlan = (planId: string, majorTitle: string) => {
-    setIsApplyingPlan(true);
-    selectPlan(planId);
+  const retry = useCallback(() => void load(), [load]);
 
-    notify({
-      type: "general",
-      title: "تم اعتماد الخطة الأكاديمية بنجاح! 🎓",
-      message: `تم اعتماد خطة "${majorTitle}" وربطها بملفك الأكاديمي.`,
-      playSound: true,
-      browserNotify: true,
-    });
-
-    setTimeout(() => {
-      startTransition(() => {
-        router.push("/student/academic");
-      });
-    }, 450);
-  };
-
-  const currentQuestion = ORIENTATION_QUESTIONS[currentIdx];
-  const progressPercent = Math.round(((currentIdx + 1) / ORIENTATION_QUESTIONS.length) * 100);
-  const selectedTraitForCurrent = answers[currentQuestion?.id];
-
-  return {
-    currentIdx,
-    answers,
-    quizFinished,
-    result,
-    hasRestoredProgress,
-    isApplyingPlan,
-    currentQuestion,
-    progressPercent,
-    selectedTraitForCurrent,
-    handleSelectOption,
-    handlePrevious,
-    handleRestart,
-    handleChoosePlan,
-  };
+  return useMemo(() => ({
+    screen, test, attempt, currentIdx, questions, currentQuestion, progressPercent, hasRestoredProgress,
+    selectedOptionId, result, busy, error, startNewAttempt, handleSelectOption,
+    handlePrevious, handleRestart, retry,
+  }), [screen, test, attempt, currentIdx, questions, currentQuestion, progressPercent,
+    hasRestoredProgress, selectedOptionId, result, busy, error, startNewAttempt, handleSelectOption,
+    handlePrevious, handleRestart, retry]);
 }
-

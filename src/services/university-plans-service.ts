@@ -7,6 +7,7 @@ export type CreateUniversityPlan = components["schemas"]["CreateAcademicPlanRequ
 export type CreateUniversityPlanWithFile = Omit<components["schemas"]["CreateAcademicPlanWithFileRequest"], "file">;
 export type UpdateUniversityPlanDetails = components["schemas"]["UpdateAcademicPlanDetailsRequest"];
 export type AdminMajorOption = components["schemas"]["AdminMajor"];
+export type AdminAcademicPlanDetails = components["schemas"]["AdminAcademicPlanDetails"];
 
 function isAdminMajor(value: unknown): value is AdminMajorOption {
   if (!value || typeof value !== "object") return false;
@@ -25,6 +26,10 @@ export const universityPlansService = {
 
   async list(): Promise<UniversityPlan[]> {
     return requireData(await apiClient.all<UniversityPlan>("/admin/academic-plans"));
+  },
+
+  async details(id: number): Promise<AdminAcademicPlanDetails> {
+    return requireData(await apiClient.get<AdminAcademicPlanDetails>(`/admin/academic-plans/${id}/details`));
   },
 
   async create(input: CreateUniversityPlan): Promise<UniversityPlan> {

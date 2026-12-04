@@ -80,6 +80,7 @@ export function AddBookModal({
   const [localExchangeTarget, setLocalExchangeTarget] = useState(newExchangeTarget);
   const [localCondition, setLocalCondition] = useState<ExchangeBook["condition"]>(newCondition);
   const [localNotes, setLocalNotes] = useState(newNotes);
+  const availableTypes: BookListingType[] = ["إعارة", "استئجار", "بيع"];
 
   if (!isOpen) return null;
 
@@ -182,18 +183,20 @@ export function AddBookModal({
           <div className="space-y-1">
             <label className="font-bold text-brand-ink block">نوع العرض:</label>
             <div className="grid grid-cols-3 gap-2">
-              {(["بيع", "استئجار", "تبادل"] as BookListingType[]).map((t) => (
+              {!mock && <p className="col-span-3 text-[11px] text-amber-700">الخادم يدعم حالياً نشر الإعارة فقط؛ البيع والاستئجار والتبادل غير متاحة.</p>}
+              {availableTypes.map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setLocalType(t)}
-                  className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                  disabled={!mock && t !== "إعارة"}
+                  className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition-all ${!mock && t !== "إعارة" ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${
                     localType === t
                       ? "bg-brand-primary text-white border-brand-primary shadow-xs"
                       : "bg-brand-surface-muted text-brand-ink border-brand-border-soft hover:border-brand-primary"
                   }`}
                 >
-                  {t}
+                  {t === "إعارة" ? "مجاني (إعارة)" : t}
                 </button>
               ))}
             </div>

@@ -149,6 +149,12 @@ function AdminLibrary() {
           formError={content.formError}
           isUploading={content.isUploading}
           availableCourses={content.availableCourses}
+          librarySubjects={content.librarySubjects}
+          academicPlans={content.academicPlans}
+          areAcademicPlansLoading={content.areAcademicPlansLoading}
+          academicPlansError={content.academicPlansError}
+          retryAcademicPlans={content.retryAcademicPlans}
+          isMock={mock}
           courseSuggestions={content.courseSuggestions}
           onSubmitAdd={content.handleSubmitAdd}
           onSubmitEdit={content.handleSubmitEdit}

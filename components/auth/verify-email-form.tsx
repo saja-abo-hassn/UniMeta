@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/src/contexts/auth-context";
-import { apiClient } from "@/src/services/api-client";
 import { EmailNoticeCard } from "@/components/shared/email-notice-card";
 
 export function VerifyEmailForm() {

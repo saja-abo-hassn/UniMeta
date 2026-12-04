@@ -3,9 +3,11 @@ import type { CourseMaterialItem } from "@/src/types/admin";
 import { apiClient, API_CONFIG } from "./api-client";
 import { requireData } from "./api-result";
 
-export type LibrarySubject = Pick<components["schemas"]["LibrarySubject"], "id" | "subject_name" | "subject_code">;
+export type LibrarySubject = components["schemas"]["LibrarySubject"];
+type LibrarySubjectSummary = Pick<components["schemas"]["StudentLibrarySubject"], "id" | "subject_name" | "subject_code">;
 export type LibraryResource = components["schemas"]["LibraryResource"];
 export type ResourceType = LibraryResource["resource_type"];
+export type AdminMajor = components["schemas"]["AdminMajor"];
 export type LibraryContribution = Pick<LibraryResource, "id" | "subject_id" | "title" | "description" | "resource_type" | "mime_type" | "file_size" | "created_at"> & {
   status: "PENDING" | "APPROVED" | "REJECTED";
   review_reason?: string | null;
@@ -25,6 +27,12 @@ function resourceForm(fields: Record<string, string | number | null | undefined>
 }
 
 export const libraryService = {
+  async adminMajors() {
+    return requireData(await apiClient.all<AdminMajor>("/admin/majors"));
+  },
+  async createSubject(input: { subject_name: string; subject_code: string; major_id: number; description?: string }) {
+    return requireData(await apiClient.post<LibrarySubject & { major_id: number; description?: string | null }>("/admin/library/subjects", input));
+  },
   async adminSubjects() {
     return requireData(await apiClient.all<LibrarySubject>("/admin/library/subjects"));
   },
@@ -64,7 +72,7 @@ const categories: Record<ResourceType, string> = {
 
 export function libraryMaterial(
   item: LibraryResource | LibraryContribution,
-  subjects: Map<number, LibrarySubject>,
+  subjects: Map<number, LibrarySubjectSummary>,
 ): CourseMaterialItem {
   const subject = subjects.get(item.subject_id);
   const status = "visibility_status" in item

@@ -13,7 +13,7 @@ function MockFeeCalculatorPage() {
   const [creditHours, setCreditHours] = useState<number>(6);
   const [customRate, setCustomRate] = useState<number | null>(null);
   const [prevPlanId, setPrevPlanId] = useState(selectedPlan.id);
-  const [additionalFeePercent, setAdditionalFeePercent] = useState<number>(10);
+  const [additionalFeePercent, setAdditionalFeePercent] = useState<number>(0);
 
   // Sync rate when selected plan changes during render
   if (prevPlanId !== selectedPlan.id) {
@@ -48,7 +48,7 @@ function MockFeeCalculatorPage() {
                 حاسبة الرسوم الدراسية — تحتاج اختيار الخطة
               </h2>
               <p className="text-xs sm:text-sm text-brand-muted leading-relaxed">
-                لحساب الرسوم التقديرية بناءً على سعر الساعة المعتمد لتخصصك في جامعة الأزهر، يرجى اختيار خطتك الدراسية أولاً.
+                لحساب تقدير محلي باستخدام سعر الساعة المرتبط بالخطة، يرجى اختيار خطتك الدراسية أولاً.
               </p>
             </div>
             <Link
@@ -82,7 +82,7 @@ function MockFeeCalculatorPage() {
                 تفاصيل الفصل الدراسي
               </h2>
               <p className="text-xs text-brand-muted mt-0.5">
-                أدخل عدد الساعات المسجلة وسعر الساعة المعتمد لتخصصك بالدينار الأردني لحساب التكلفة التقديرية.
+                هذا تقدير محلي يستخدم سعر الساعة المرتبط بالخطة. أدخلي أي نسبة إضافية بنفسك؛ لا تُرسل الحاسبة طلباً للخادم.
               </p>
             </div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4FAFF] text-brand-primary border border-brand-border-soft text-xs font-bold shrink-0 self-start sm:self-auto">
@@ -147,10 +147,10 @@ function MockFeeCalculatorPage() {
               </div>
             </div>
 
-            {/* 3. نسبة الرسوم الإضافية - تأمين وأنشطة (%) */}
+            {/* 3. نسبة إضافية يحددها المستخدم لأغراض التقدير */}
             <div className="space-y-2">
               <label htmlFor="fee-percent" className="block text-xs font-bold text-brand-ink">
-                نسبة الرسوم الإضافية - تأمين وأنشطة (%)
+                نسبة إضافية تقديرية تختارينها (%)
               </label>
               <div className="relative">
                 <input
@@ -183,7 +183,7 @@ function MockFeeCalculatorPage() {
               </span>
             </div>
             <div className="flex items-center gap-2 text-[11px] text-brand-muted">
-              <span>العملة المعتمدة:</span>
+              <span>العملة المستخدمة في التقدير:</span>
               <strong className="text-brand-primary font-black">الدينار الأردني (د.أ / JD)</strong>
             </div>
           </div>
@@ -225,13 +225,13 @@ function MockFeeCalculatorPage() {
             {/* 2. الرسوم الإضافية السنوية */}
             <div className="card-hover-effect p-5 rounded-2xl bg-brand-surface-muted border border-brand-border-soft text-center space-y-1">
               <span className="text-xs font-semibold text-brand-muted block">
-                الرسوم الإضافية السنوية
+                المبلغ الإضافي التقديري
               </span>
               <div className="text-2xl sm:text-3xl font-extrabold text-brand-hover-medium" dir="ltr">
                 {additionalFees.toFixed(1)} <span className="text-base font-bold text-brand-hover-medium">د.أ</span>
               </div>
               <span className="text-[10px] text-brand-muted block">
-                نسبة {safePercent}% تأمين وأنشطة
+                نسبة تقديرية أدخلتها: {safePercent}%
               </span>
             </div>
 

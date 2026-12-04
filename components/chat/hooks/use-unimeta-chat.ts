@@ -65,11 +65,12 @@ export function useUniMetaChat(initiallyOpen = false) {
   const [error, setError] = useState("");
   const [retryQuery, setRetryQuery] = useState("");
   const [retryAfterSeconds, setRetryAfterSeconds] = useState(0);
+  const isRetryCountdownActive = retryAfterSeconds > 0;
   useEffect(() => {
-    if (retryAfterSeconds <= 0) return;
+    if (!isRetryCountdownActive) return;
     const timer = setInterval(() => setRetryAfterSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
     return () => clearInterval(timer);
-  }, [retryAfterSeconds > 0]);
+  }, [isRetryCountdownActive]);
   useEffect(() => {
     if (!isOpen) sendAbortRef.current?.abort();
     return () => sendAbortRef.current?.abort();

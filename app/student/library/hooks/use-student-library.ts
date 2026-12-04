@@ -83,6 +83,11 @@ export function useStudentLibrary() {
 
   const courses = useMemo<LibraryCourse[]>(() => {
     const courseMap = new Map<string, LibraryCourse>();
+    const plannedCourseCodes = new Set(
+      hasPlanSelected ? selectedPlan.courses.map((course) => course.code.trim().toUpperCase()) : []
+    );
+
+    if (!mock && !hasPlanSelected) return [];
 
     if (apiClient.isUsingMock() && hasPlanSelected) {
       initialCourses.forEach((c) => {
@@ -95,7 +100,8 @@ export function useStudentLibrary() {
     }
 
     liveCatalog?.subjects.forEach((subject) => {
-      const code = subject.subject_code.toUpperCase();
+      const code = subject.subject_code.trim().toUpperCase();
+      if (!mock && !plannedCourseCodes.has(code)) return;
       courseMap.set(code, {
         code: subject.subject_code,
         nameAr: subject.subject_name,
@@ -132,8 +138,12 @@ export function useStudentLibrary() {
 
     const publishedMaterials = materials.filter((m) => m.status === "منشور");
     publishedMaterials.forEach((m) => {
-      const code = m.courseCode.toUpperCase();
+      const code = m.courseCode.trim().toUpperCase();
       let courseEntry = courseMap.get(code);
+
+      // In live mode a resource is displayed only when its subject code belongs to the
+      // student's server-selected plan. Mock mode keeps its existing sample catalogue.
+      if (!mock && !courseEntry) return;
 
       if (!courseEntry) {
         courseEntry = {
@@ -367,7 +377,7 @@ export function useStudentLibrary() {
     selectedPlan,
     hasPlanSelected,
     isPlanLoaded,
-    isLoading,
+    isLoading: isLoading || (!mock && !isPlanLoaded),
     loadError,
     searchQuery,
     setSearchQuery,

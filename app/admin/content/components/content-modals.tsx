@@ -7,6 +7,8 @@ import { AddContentModal } from "./modals/add-content-modal";
 import { EditContentModal } from "./modals/edit-content-modal";
 import { DeleteContentModal } from "./modals/delete-content-modal";
 import type { CourseOption } from "./modals/add-content/course-select";
+import type { LibrarySubject } from "@/src/services/library-service";
+import type { UniversityPlan } from "@/src/services/university-plans-service";
 
 export { AddContentModal, EditContentModal, DeleteContentModal };
 
@@ -23,6 +25,12 @@ interface ContentModalsProps {
   formError: string;
   isUploading: boolean;
   availableCourses: CourseOption[];
+  librarySubjects: LibrarySubject[];
+  academicPlans: UniversityPlan[];
+  areAcademicPlansLoading: boolean;
+  academicPlansError: string;
+  retryAcademicPlans: () => void;
+  isMock: boolean;
   courseSuggestions: string[];
   onSubmitAdd: (file: File | null, subjectId: string) => Promise<boolean>;
   onSubmitEdit: (e: React.FormEvent) => void;
@@ -41,6 +49,12 @@ export function ContentModals({
   formError,
   isUploading,
   availableCourses,
+  librarySubjects,
+  academicPlans,
+  areAcademicPlansLoading,
+  academicPlansError,
+  retryAcademicPlans,
+  isMock,
   courseSuggestions,
   onSubmitAdd,
   onSubmitEdit,
@@ -55,6 +69,12 @@ export function ContentModals({
         formError={formError}
         isUploading={isUploading}
         availableCourses={availableCourses}
+        librarySubjects={librarySubjects}
+        academicPlans={academicPlans}
+        areAcademicPlansLoading={areAcademicPlansLoading}
+        academicPlansError={academicPlansError}
+        retryAcademicPlans={retryAcademicPlans}
+        isMock={isMock}
         onSubmit={onSubmitAdd}
       />
 

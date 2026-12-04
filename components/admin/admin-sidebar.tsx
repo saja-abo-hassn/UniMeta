@@ -236,9 +236,12 @@ export function AdminSidebar({ isOpen = false, onClose }: AdminSidebarProps) {
           aria-label="الملف الشخصي وإعدادات الحساب"
         >
           {currentUser.avatarUrl ? (
-            <img
+            <Image
               src={currentUser.avatarUrl}
               alt={currentUser.name}
+              width={36}
+              height={36}
+              unoptimized
               className="w-9 h-9 rounded-xl object-cover shrink-0 shadow-xs border border-brand-border-soft"
             />
           ) : (
@@ -307,17 +310,8 @@ export function AdminSidebar({ isOpen = false, onClose }: AdminSidebarProps) {
         })}
       </nav>
 
-      {/* 4. Bottom Footer Link to Student Portal & Logout */}
+      {/* 4. Bottom Footer Logout */}
       <div className="p-4 border-t border-brand-border-soft bg-brand-surface-muted flex flex-col gap-2">
-        <Link
-          href="/student"
-          className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-brand-border-soft hover:border-brand-secondary bg-white text-xs font-semibold text-brand-primary hover:bg-brand-surface-soft transition-colors"
-        >
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-          </svg>
-          <span>الانتقال لبوابة الطالب</span>
-        </Link>
         <button
           type="button"
           onClick={() => setShowLogoutConfirm(true)}

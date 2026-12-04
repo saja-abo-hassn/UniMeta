@@ -7,7 +7,6 @@ export function MetricSummaryCards() {
   const {
     hasPlanSelected,
     cumulativeGpa,
-    gpaFormatted,
     gpaRating,
     completedCredits,
     totalCredits,

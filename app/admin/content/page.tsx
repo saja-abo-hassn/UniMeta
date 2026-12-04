@@ -1,5 +1,4 @@
 "use client";
-import React from "react";
 import dynamic from "next/dynamic";
 import { PermissionGuard } from "@/components/admin/permission-guard";
 import { useAdminContent } from "./hooks/use-admin-content";
@@ -22,6 +21,7 @@ export default function AdminContentPage() {
 function AdminContent() {
   const {
     materials,
+    isMock,
     pendingMaterials,
     isLoading,
     loadError,
@@ -44,6 +44,11 @@ function AdminContent() {
     formError,
     isUploading,
     availableCourses,
+    librarySubjects,
+    academicPlans,
+    areAcademicPlansLoading,
+    academicPlansError,
+    retryAcademicPlans,
     courseSuggestions,
     existingSubjects,
     filteredMaterials,
@@ -105,6 +110,12 @@ function AdminContent() {
           formError={formError}
           isUploading={isUploading}
           availableCourses={availableCourses}
+          librarySubjects={librarySubjects}
+          academicPlans={academicPlans}
+          areAcademicPlansLoading={areAcademicPlansLoading}
+          academicPlansError={academicPlansError}
+          retryAcademicPlans={retryAcademicPlans}
+          isMock={isMock}
           courseSuggestions={courseSuggestions}
           onSubmitAdd={handleSubmitAdd}
           onSubmitEdit={handleSubmitEdit}

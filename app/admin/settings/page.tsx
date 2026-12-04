@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { useAdmin, AdminSettingsData } from "@/src/contexts/admin-context";
 import { PermissionGuard } from "@/components/admin/permission-guard";
+import { AdminPolicySettings } from "./components/admin-policy-settings";
 
 export default function AdminSettingsPage() { return <MockAdminSettingsPage/>; }
 function MockAdminSettingsPage() {
@@ -67,7 +68,7 @@ function MockAdminSettingsPage() {
           {savedSuccess && (
             <div className="px-4 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-2 animate-fade-in">
               <span>✓</span>
-              <span>تم حفظ الإعدادات والملف الشخصي وتطبيقها بنجاح!</span>
+              <span>تم تحديث العرض المحلي فقط؛ لم تُرسل هذه الإعدادات إلى الخادم.</span>
             </div>
           )}
         </div>
@@ -205,107 +206,7 @@ function MockAdminSettingsPage() {
             </div>
           </div>
 
-          <div className="p-6 sm:p-7 rounded-3xl bg-white border border-brand-border-soft shadow-xs space-y-5">
-            <div className="flex items-center gap-3 pb-3 border-b border-brand-border-soft">
-              <div className="w-10 h-10 rounded-xl bg-brand-surface-blue text-brand-primary flex items-center justify-center font-bold text-lg shrink-0">
-                🛡️
-              </div>
-              <div>
-                <h2 className="text-base font-black text-brand-ink">
-                  سياسات الصلاحيات والنشر
-                </h2>
-                <span className="text-xs text-brand-muted">
-                  تحديد القواعد التنظيمية لمشاركة الملفات واعتماد الاتفاقيات
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-4 rounded-2xl bg-brand-surface-muted border border-brand-border-soft">
-                <div className="space-y-0.5">
-                  <span className="text-xs sm:text-sm font-bold text-brand-ink block">
-                    السماح للطلاب برفع ومشاركة المواد الدراسية
-                  </span>
-                  <span className="text-[11px] text-brand-muted block">
-                    عند التفعيل، يمكن للطلاب رفع ملخصاتهم في بنك المواد، وتخضع للمراجعة قبل النشر.
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFormData({ ...formData, allowStudentUploads: !formData.allowStudentUploads })
-                  }
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    formData.allowStudentUploads ? "bg-brand-primary" : "bg-slate-300"
-                  }`}
-                  aria-label="تبديل رفع الطلاب"
-                >
-                  <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                      formData.allowStudentUploads ? "-translate-x-5" : "translate-x-0"
-                    }`}
-                  />
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between p-4 rounded-2xl bg-brand-surface-muted border border-brand-border-soft">
-                <div className="space-y-0.5">
-                  <span className="text-xs sm:text-sm font-bold text-brand-ink block">
-                    اشتراط موافقة الإدارة لاعتماد اتفاقيات استعارة الأجهزة والكتب
-                  </span>
-                  <span className="text-[11px] text-brand-muted block">
-                    تفعيل الرقابة الإدارية: لا تصبح الاتفاقية سارية إلا بعد اعتماد مشرف المنصة.
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFormData({
-                      ...formData,
-                      requireAdminApprovalForAgreements: !formData.requireAdminApprovalForAgreements,
-                    })
-                  }
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    formData.requireAdminApprovalForAgreements ? "bg-brand-primary" : "bg-slate-300"
-                  }`}
-                  aria-label="تبديل اعتماد الاتفاقيات"
-                >
-                  <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                      formData.requireAdminApprovalForAgreements ? "-translate-x-5" : "translate-x-0"
-                    }`}
-                  />
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between p-4 rounded-2xl bg-amber-50/50 border border-amber-200">
-                <div className="space-y-0.5">
-                  <span className="text-xs sm:text-sm font-bold text-amber-900 block">
-                    تفعيل وضع الصيانة المؤقتة (Maintenance Mode)
-                  </span>
-                  <span className="text-[11px] text-amber-800 block">
-                    حجب المنصة عن الطلاب مؤقتاً لعرض صفحة الصيانة الدورية أثناء تحديثات السيرفر.
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFormData({ ...formData, maintenanceMode: !formData.maintenanceMode })
-                  }
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    formData.maintenanceMode ? "bg-amber-600" : "bg-slate-300"
-                  }`}
-                  aria-label="تبديل وضع الصيانة"
-                >
-                  <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                      formData.maintenanceMode ? "-translate-x-5" : "translate-x-0"
-                    }`}
-                  />
-                </button>
-              </div>
-            </div>
-          </div>
+          <AdminPolicySettings />
 
           <div className="flex items-center justify-end gap-3 pt-2">
             <button

@@ -55,7 +55,7 @@ export function useExchangeBooks() {
   const [newCourseCode, setNewCourseCode] = useState("ENCS3310");
   const [newCourseName, setNewCourseName] = useState("هندسة البرمجيات");
   const [newAuthor, setNewAuthor] = useState("");
-  const [newType, setNewType] = useState<BookListingType>("بيع");
+  const [newType, setNewType] = useState<BookListingType>(market.mock ? "بيع" : "إعارة");
   const [newPrice, setNewPrice] = useState<number>(25);
   const [newRentalPeriod, setNewRentalPeriod] = useState("فصل دراسي");
   const [newExchangeTarget, setNewExchangeTarget] = useState("");
@@ -83,32 +83,21 @@ export function useExchangeBooks() {
     if (!market.mock) {
       if (!payload?.title.trim()) return;
       void market.perform(async () => {
-        const isRental = payload.type === "استئجار";
-        const isExchange = payload.type === "تبادل";
-        const price = isRental || payload.type === "بيع" ? payload.price : undefined;
-        const duration = isRental ? Number(payload.rentalPeriod) : undefined;
-        const target = payload.exchangeTarget?.trim();
-        if (isRental && (!duration || !Number.isInteger(duration) || duration > 3650 || duration < 1)) {
-          throw new Error("أدخل مدة الاستئجار بالأيام، من 1 إلى 3650.");
-        }
-        if (isExchange && !target) throw new Error("حدّد الكتاب المطلوب بالمقابل.");
+        if (payload.type !== "إعارة") throw new Error("العقد الحالي يسمح بنشر الكتب للإعارة فقط.");
         const phone = payload.contactPhone?.trim() || null;
         if (phone && !isPalestinianMobile(phone)) throw new Error("أدخل رقم جوال فلسطيني من 10 أرقام يبدأ بـ 059 أو 056.");
+        const description = [
+          payload.notes?.trim(),
+          payload.courseCode.trim() && `رمز المساق: ${payload.courseCode.trim()}`,
+          payload.author.trim() && `المؤلف أو الطبعة: ${payload.author.trim()}`,
+        ].filter(Boolean).join("\n").slice(0, 5000);
         const offer = await marketplaceService.publish({
           item_type: "BOOK",
           contact_phone: phone,
           title: payload.title.trim(),
-          description: payload.notes?.trim() || payload.title.trim(),
-          offer_type: isRental ? "RENTAL" : isExchange ? "PERMANENT_EXCHANGE" : payload.type === "إعارة" ? "LOAN" : "SALE",
+          description: description || payload.title.trim(),
+          offer_type: "LOAN",
           item_condition: offerConditions[payload.condition],
-          price,
-          currency: price == null ? undefined : "ILS",
-          duration_days: duration,
-          item_details: {
-            course_code: payload.courseCode.trim() || undefined,
-            author: payload.author.trim() || undefined,
-            exchange_target: isExchange ? target : undefined,
-          },
         });
         market.setOffers((rows) => [offer, ...rows.filter((row) => row.id !== offer.id)]);
         setIsAddBookModalOpen(false);

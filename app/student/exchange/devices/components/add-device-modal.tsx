@@ -96,16 +96,17 @@ export function AddDeviceModal({
                 onChange={(e) => setNewDeviceType(e.target.value as DeviceItem["type"])}
                 className="w-full px-3.5 py-2 rounded-xl border border-brand-border-soft font-semibold text-brand-ink bg-brand-surface-muted"
               >
-                <option value="إعارة مجانية">إعارة مجانية</option>
-                <option value="استئجار رمزي">استئجار رمزي</option>
-                <option value="تبادل بأداة أخرى">تبادل بأداة أخرى</option>
+                <option value="إعارة مجانية">مجاني (إعارة)</option>
+                <option value="استئجار رمزي" disabled={!mock}>استئجار{!mock ? " — غير مدعوم حالياً" : ""}</option>
+                <option value="بيع" disabled={!mock}>بيع{!mock ? " — غير مدعوم حالياً" : ""}</option>
               </select>
+              {!mock && <p className="text-[11px] text-amber-700">يمكن نشر الإعارة المجانية حالياً؛ يلزم دعم الباك للاستئجار والبيع.</p>}
             </div>
           </div>
 
-          {(newDeviceType === "استئجار رمزي" || (!mock && newDeviceType === "تبادل بأداة أخرى")) && (
+          {(newDeviceType === "استئجار رمزي" || newDeviceType === "بيع" || (!mock && newDeviceType === "تبادل بأداة أخرى")) && (
             <div className="space-y-1">
-              <label className="font-bold text-brand-ink block">{mock ? "بدل الإيجار أو الشروط:" : newDeviceType === "تبادل بأداة أخرى" ? "الأداة المطلوبة بالمقابل" : "السعر بالشيكل / المدة بالأيام"}</label>
+              <label className="font-bold text-brand-ink block">{newDeviceType === "بيع" ? "سعر البيع بالشيكل:" : mock ? "بدل الإيجار أو الشروط:" : newDeviceType === "تبادل بأداة أخرى" ? "الأداة المطلوبة بالمقابل" : "السعر بالشيكل / المدة بالأيام"}</label>
               <input
                 type="text"
                 value={newFeeText}

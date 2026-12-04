@@ -95,6 +95,7 @@ function useMockPomodoro() {
 
   const settingsRef = useRef(settings);
   const statsRef = useRef(stats);
+  const completedHandlerRef = useRef<() => void>(() => {});
   useEffect(() => { settingsRef.current = settings; }, [settings]);
   useEffect(() => { statsRef.current = stats; }, [stats]);
 
@@ -105,7 +106,7 @@ function useMockPomodoro() {
       interval = setInterval(() => {
         setSecondsLeft((prev) => {
           if (prev <= 1) {
-            handleSessionCompleted();
+            completedHandlerRef.current();
             return 0;
           }
           return prev - 1;
@@ -193,6 +194,9 @@ function useMockPomodoro() {
       setTimerRunning(false);
     }
   };
+  useEffect(() => {
+    completedHandlerRef.current = handleSessionCompleted;
+  });
 
   const handleToggleTimer = () => {
     if (!timerRunning) {

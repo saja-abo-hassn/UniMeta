@@ -7,6 +7,8 @@ import { MembersHeader } from "./components/members-header";
 import { MembersKPIs } from "./components/members-kpis";
 import { MembersFilterBar } from "./components/members-filter-bar";
 import { MembersTable } from "./components/members-table";
+import { LiveMembersList } from "./components/live-members-list";
+import { apiClient } from "@/src/services/api-client";
 
 export type { MemberStatus, StatusFilter } from "./types";
 
@@ -20,7 +22,9 @@ const DynamicMemberStatusModal = dynamic(
   { ssr: false }
 );
 
-export default function AdminMembersPage() { return <MockAdminMembersPage/>; }
+export default function AdminMembersPage() {
+  return apiClient.isUsingMock() ? <MockAdminMembersPage /> : <LiveMembersList />;
+}
 function MockAdminMembersPage() {
   const {
     filteredMembers,

@@ -1,5 +1,4 @@
 "use client";
-import { apiClient } from "@/src/services/api-client";
 
 import React, { useState } from "react";
 import Link from "next/link";

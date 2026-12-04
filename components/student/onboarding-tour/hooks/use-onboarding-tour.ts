@@ -276,19 +276,19 @@ export function useOnboardingTour() {
     }
   }, [isOpen, targetRect, computeCardPosition]);
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     if (validStepIndex < totalSteps - 1) {
       setCurrentStep(validStepIndex + 1);
     } else {
       markTourDone();
     }
-  };
+  }, [validStepIndex, totalSteps, markTourDone]);
 
-  const handlePrev = () => {
+  const handlePrev = useCallback(() => {
     if (validStepIndex > 0) {
       setCurrentStep(validStepIndex - 1);
     }
-  };
+  }, [validStepIndex]);
 
   const handleTryNow = (url: string) => {
     markTourDone();
@@ -313,7 +313,7 @@ export function useOnboardingTour() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, validStepIndex, totalSteps, markTourDone]);
+  }, [isOpen, markTourDone, handleNext, handlePrev]);
 
   return {
     mounted,

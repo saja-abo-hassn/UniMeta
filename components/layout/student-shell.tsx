@@ -5,8 +5,6 @@ import { StudentSidebar } from "./student-sidebar";
 import { StudentTopbar } from "./student-topbar";
 import { UniMetaChat } from "@/components/chat/unimeta-chat";
 import { OnboardingTour } from "@/components/student/onboarding-tour";
-import { NotificationsProvider } from "@/src/contexts/notifications-context";
-import { StudyPlanProvider } from "@/src/contexts/study-plan-context";
 import { authService } from "@/src/services/auth-service";
 import { useAuth } from "@/src/contexts/auth-context";
 

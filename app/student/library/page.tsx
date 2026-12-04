@@ -96,7 +96,9 @@ function MockStudentLibraryPage() {
 
       {!isLoading && courses.length === 0 && (
         <p role="status" className="p-4 rounded-2xl bg-white border border-brand-border-soft text-sm text-brand-muted">
-          لا توجد مواد في المكتبة حالياً.
+          {!apiClient.isUsingMock() && !hasPlanSelected
+            ? "اختَر خطتك الدراسية من صفحة المسار الأكاديمي لتظهر موادها وملفاتها هنا."
+            : "لا توجد مواد في مكتبة هذه الخطة حالياً."}
         </p>
       )}
 

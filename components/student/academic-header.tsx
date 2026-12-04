@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { useStudyPlan } from "@/src/contexts/study-plan-context";
 import { StudyPlan } from "@/src/data/study-plans-data";
 import { Modal } from "@/components/shared/modal";

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAdmin } from "@/src/contexts/admin-context";
@@ -127,9 +128,12 @@ export function AdminHeader({ onMenuToggle }: AdminHeaderProps) {
           aria-label="الملف الشخصي وإعدادات الحساب"
         >
           {currentUser.avatarUrl ? (
-            <img
+            <Image
               src={currentUser.avatarUrl}
               alt={currentUser.name}
+              width={32}
+              height={32}
+              unoptimized
               className="w-8 h-8 rounded-full object-cover shadow-xs border border-brand-border-soft"
             />
           ) : (

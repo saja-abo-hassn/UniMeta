@@ -1,19 +1,16 @@
 import Image from "next/image";
-import {
-  QuizQuestion,
-  TRAITS_CONFIG,
-  TraitKey,
-  ORIENTATION_QUESTIONS,
-} from "@/src/data/major-orientation-config";
+import type { InterestQuestion } from "@/src/services/interests-service";
 import { MASCOT_HINTS } from "../data/interests-constants";
 
 interface QuizQuestionCardProps {
   currentIdx: number;
-  currentQuestion: QuizQuestion;
+  currentQuestion: InterestQuestion;
+  questionCount: number;
   progressPercent: number;
-  selectedTraitForCurrent?: TraitKey;
+  selectedOptionId?: number;
   hasRestoredProgress: boolean;
-  onSelectOption: (trait: TraitKey) => void;
+  busy: boolean;
+  onSelectOption: (optionId: number) => void;
   onPrevious: () => void;
   onRestart: () => void;
 }
@@ -21,9 +18,11 @@ interface QuizQuestionCardProps {
 export function QuizQuestionCard({
   currentIdx,
   currentQuestion,
+  questionCount,
   progressPercent,
-  selectedTraitForCurrent,
+  selectedOptionId,
   hasRestoredProgress,
+  busy,
   onSelectOption,
   onPrevious,
   onRestart,
@@ -52,9 +51,9 @@ export function QuizQuestionCard({
         <div className="flex items-center justify-between text-xs font-bold">
           <div className="flex items-center gap-2 text-brand-ink">
             <span className="px-2.5 py-1 rounded-lg bg-brand-surface-blue text-brand-primary font-mono text-xs">
-              {currentIdx + 1} / {ORIENTATION_QUESTIONS.length}
+              {currentIdx + 1} / {questionCount}
             </span>
-            <span className="text-brand-muted">السؤال {currentIdx + 1} من 15</span>
+            <span className="text-brand-muted">السؤال {currentIdx + 1} من {questionCount}</span>
           </div>
           <span className="font-mono text-brand-primary font-bold">{progressPercent}%</span>
         </div>
@@ -91,30 +90,30 @@ export function QuizQuestionCard({
 
       <div className="pt-1 space-y-2">
         <span className="text-[11px] font-bold text-brand-muted bg-[#F0F6FA] px-2.5 py-0.5 rounded-md border border-brand-border-soft inline-block">
-          {currentQuestion.categoryHint}
+          اختر الإجابة الأقرب إليك
         </span>
         <h2 className="text-lg sm:text-2xl font-extrabold text-brand-ink leading-snug">
-          {currentQuestion.question}
+          {currentQuestion.text}
         </h2>
       </div>
 
       <div className="space-y-3 pt-2">
         {currentQuestion.options.map((opt, i) => {
-          const isSelected = selectedTraitForCurrent === opt.trait;
-          const traitData = TRAITS_CONFIG[opt.trait];
+          const isSelected = selectedOptionId === opt.id;
 
           return (
             <button
               key={i}
               type="button"
-              onClick={() => onSelectOption(opt.trait)}
+              disabled={busy}
+              onClick={() => onSelectOption(opt.id)}
               className={`w-full p-4 rounded-2xl border text-start text-xs sm:text-sm transition-all duration-200 group flex items-center justify-between gap-3 shadow-2xs cursor-pointer ${
                 isSelected
                   ? "bg-brand-surface-blue border-brand-primary ring-2 ring-brand-primary/25 shadow-sm"
                   : "bg-white border-brand-border-soft hover:border-brand-secondary hover:bg-brand-surface-muted hover:shadow-sm"
               }`}
             >
-              <div className="flex items-center gap-3 flex-1">
+                <div className="flex items-center gap-3 flex-1 min-w-0">
                 <span
                   className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
                     isSelected
@@ -127,16 +126,13 @@ export function QuizQuestionCard({
 
                 <div className="flex flex-col gap-0.5">
                   <span className={`font-semibold leading-relaxed ${isSelected ? "text-brand-primary" : "text-brand-ink"}`}>
-                    {opt.label}
-                  </span>
-                  <span className="text-[10px] text-brand-subtle font-normal">
-                    سمة: {traitData.name} ({opt.trait})
+                    {opt.text}
                   </span>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-base select-none">{traitData.icon}</span>
+                <span className="text-base select-none">{String.fromCharCode(65 + i)}</span>
                 <span
                   className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold transition-transform ${
                     isSelected
@@ -164,7 +160,7 @@ export function QuizQuestionCard({
         </button>
 
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-brand-subtle">الحفظ يتم تلقائياً</span>
+          <span className="text-[11px] text-brand-subtle">{busy ? "جارٍ حفظ الإجابة..." : "تُحفظ الإجابة في حسابك"}</span>
           <button
             type="button"
             onClick={onRestart}

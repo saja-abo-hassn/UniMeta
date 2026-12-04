@@ -181,9 +181,9 @@ export function useAdminOperations() {
       setSettings((prev) => ({ ...prev, ...updates }));
       notify({
         type: "general",
-        title: "تم حفظ إعدادات المنصة بنجاح ✅",
-        message: "تم تطبيق التغييرات على النظام والمنصة مباشرة.",
-        playSound: true,
+        title: "تم تحديث العرض المحلي",
+        message: "التغييرات في إعدادات المنصة محلية ولم تُرسل إلى الخادم.",
+        playSound: false,
       });
     },
     [notify]

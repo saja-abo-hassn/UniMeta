@@ -85,6 +85,7 @@ export function useExchangeDevices() {
       void market.perform(async () => {
         const rental = newDeviceType === "استئجار رمزي";
         const exchange = newDeviceType === "تبادل بأداة أخرى";
+        if (rental || exchange) throw new Error("العقد الحالي يسمح بنشر الأجهزة للإعارة فقط.");
         const terms = newFeeText.trim();
         const rentalTerms = rental ? /^(\d+(?:\.\d{1,2})?)\s*\/\s*(\d+)$/.exec(terms) : null;
         if (rental && (!rentalTerms || Number(rentalTerms[2]) < 1 || Number(rentalTerms[2]) > 3650)) {
@@ -100,13 +101,9 @@ export function useExchangeDevices() {
           item_type: "DEVICE",
           contact_phone: phone,
           title: newDeviceName.trim(),
-          description: newDeviceName.trim(),
+          description: `فئة الأداة: ${newDeviceCategory}`.slice(0, 5000),
           item_condition: "GOOD",
-          offer_type: rental ? "RENTAL" : exchange ? "TEMPORARY_EXCHANGE" : "LOAN",
-          price: rentalTerms ? Number(rentalTerms[1]) : undefined,
-          duration_days: rentalTerms ? Number(rentalTerms[2]) : undefined,
-          currency: rental ? "ILS" : undefined,
-          item_details: { category: newDeviceCategory, exchange_target: exchange ? terms : undefined },
+          offer_type: "LOAN",
         });
         market.setOffers((rows) => [offer, ...rows.filter((row) => row.id !== offer.id)]);
         setIsAddModalOpen(false);

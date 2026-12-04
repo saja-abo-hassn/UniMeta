@@ -14,13 +14,13 @@ export function InterestsHeader() {
           </h1>
         </div>
         <p className="text-xs sm:text-sm text-brand-muted leading-relaxed max-w-xl">
-          اختبار توجيهي من 15 سؤالاً يعتمد على نموذج Holland RIASEC المهني لتحديد التخصص الأنسب لك من خطط جامعة الأزهر المعتمدة.
+          أجيبي عن الأسئلة التي يوفرها الخادم، ثم استعرضي مؤشرات الميول الاسترشادية. النتيجة لا تختار تخصصاً أو خطة دراسية.
         </p>
       </div>
 
       <div className="flex items-center gap-2">
         <span className="text-xs font-bold px-3.5 py-1.5 rounded-full bg-brand-surface-blue text-brand-primary border border-[#BEE3F8] shadow-2xs">
-          15 سؤالاً استرشادياً
+          مقياس استرشادي
         </span>
         <Link
           href="/student/academic"

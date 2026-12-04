@@ -113,7 +113,6 @@ export function useAdminPermissions() {
       console.log("%c[UniMeta] رابط دعوة المشرف:", "color: #0057C8; font-weight: bold; font-size: 14px;");
       console.log("المشرف:", res.data.moderator.name);
       console.log("البريد:", res.data.moderator.email);
-      console.log("الرابط (صالح 48 ساعة):", res.data.inviteUrl);
 
       setLastCreatedInvite({
         moderator: res.data.moderator,

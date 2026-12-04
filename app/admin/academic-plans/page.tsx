@@ -221,14 +221,13 @@ export default function AdminAcademicPlansPage() {
                         });
                       }} className="w-full rounded-xl border border-brand-border-soft bg-white px-4 py-3 text-sm outline-none focus:border-brand-primary disabled:opacity-60">
                         <option value="">اختر خطة</option>
-                        {initialStudyPlans.map((plan) => {
-                          const hasMatchingMajor = majorOptions.some((major) => normalizeMajorName(major.name) === normalizeMajorName(plan.major));
-                          return <option key={plan.id} value={plan.id} disabled={!hasMatchingMajor}>{plan.major}{hasMatchingMajor ? "" : " — غير موجود بالتخصصات الموثقة"}</option>;
-                        })}
+                        {initialStudyPlans.map((plan) => <option key={plan.id} value={plan.id}>{plan.major}</option>)}
                       </select>
                       {areMajorsLoading && <p className="mt-1 text-xs text-brand-muted" role="status">جارٍ تحميل تخصصات الخادم...</p>}
                       {majorsError && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-red-700" role="alert"><span>{majorsError}</span><button type="button" onClick={() => void loadMajors()} className="rounded-lg border border-red-200 bg-white px-3 py-1.5 font-bold">إعادة المحاولة</button></div>}
-                      {!areMajorsLoading && !majorsError && selectedStudyPlan && !selectedMajor && <p className="mt-1 text-xs text-red-700" role="alert">لم نجد تخصصاً مطابقاً في رد الخادم؛ لن يُرسل معرّف غير مؤكد.</p>}
+                      {majorOptions.length === 0 && !areMajorsLoading && !majorsError && <p className="mt-1 text-xs text-red-700" role="alert">لا توجد تخصصات في قاعدة البيانات حالياً، لذلك لا يمكن إنشاء خطة مرتبطة بتخصص.</p>}
+                      {selectedStudyPlan && majorOptions.length > 0 && !selectedMajor && <p className="mt-1 text-xs text-red-700" role="alert">لا يوجد تخصص مطابق لهذه الخطة في قاعدة البيانات؛ لن يُرسل معرّف غير مؤكد.</p>}
+                      {selectedMajor && <p className="mt-1 text-xs text-brand-muted">سيتم ربط الخطة تلقائياً بتخصص الخادم: {selectedMajor.name}.</p>}
                     </div>
                     {selectedStudyPlan && (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl border border-brand-border-soft bg-brand-surface-blue/50 p-4 text-sm">

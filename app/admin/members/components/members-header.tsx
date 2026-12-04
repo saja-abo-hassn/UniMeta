@@ -13,10 +13,10 @@ export function MembersHeader() {
           </span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-black text-brand-ink tracking-tight">
-          الأعضاء والطلاب النشطين
+          الأعضاء والطلاب
         </h1>
         <p className="text-xs sm:text-sm text-brand-muted leading-relaxed max-w-2xl">
-          سجل حسابات الطلاب والباحثين المسجلين في منصة UniMeta. متابعة حالة الحسابات، آخر ظهور، وعمليات الإعارة النشطة.
+          سجل حسابات الطلاب المسجلين في منصة UniMeta، مع متابعة حالة الحساب وتاريخ التسجيل.
         </p>
       </div>
     </div>

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useAdmin, CourseMaterialItem, ContentStatus } from "@/src/contexts/admin-context";
 import { apiClient } from "@/src/services/api-client";
 import { reportApiError } from "@/src/services/api-result";
 import { libraryMaterial, libraryService, type LibraryContribution, type LibraryResource, type LibrarySubject, type ResourceType } from "@/src/services/library-service";
+import { universityPlansService, type UniversityPlan } from "@/src/services/university-plans-service";
 import {
   MainCategoryType,
   normalizeCategory,
@@ -31,11 +32,15 @@ export function useAdminContent(includeContributions = true) {
   const { courses, materials: mockMaterials, addMaterial, updateMaterial, deleteMaterial: deleteMock, toggleMaterialStatus: toggleMock } = useAdmin();
   const mock = apiClient.isUsingMock();
   const [subjects, setSubjects] = useState<LibrarySubject[]>([]);
+  const [academicPlans, setAcademicPlans] = useState<UniversityPlan[]>([]);
+  const [areAcademicPlansLoading, setAreAcademicPlansLoading] = useState(!mock);
+  const [academicPlansError, setAcademicPlansError] = useState("");
   const [resources, setResources] = useState<LibraryResource[]>([]);
   const [contributions, setContributions] = useState<LibraryContribution[]>([]);
   const [isLoading, setIsLoading] = useState(!mock);
   const [loadError, setLoadError] = useState("");
   const operation = useRef(false);
+  const planLoadSequence = useRef(0);
   const subjectsById = useMemo(() => new Map(subjects.map((subject) => [subject.id, subject])), [subjects]);
   const materials = useMemo(() => mock ? mockMaterials
     : resources.map((resource) => libraryMaterial(resource, subjectsById)), [mock, mockMaterials, resources, subjectsById]);
@@ -65,6 +70,28 @@ export function useAdminContent(includeContributions = true) {
     });
     return () => { active = false; };
   }, [mock, includeContributions]);
+
+  const loadAcademicPlans = useCallback(async () => {
+    const sequence = ++planLoadSequence.current;
+    setAreAcademicPlansLoading(true);
+    setAcademicPlansError("");
+    try {
+      const rows = await universityPlansService.list();
+      if (sequence === planLoadSequence.current) setAcademicPlans(rows);
+    } catch (error) {
+      if (sequence === planLoadSequence.current) {
+        setAcademicPlansError(error instanceof Error ? error.message : "تعذر تحميل الخطط الجامعية.");
+      }
+    } finally {
+      if (sequence === planLoadSequence.current) setAreAcademicPlansLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (mock) return;
+    void Promise.resolve().then(loadAcademicPlans);
+    return () => { planLoadSequence.current += 1; };
+  }, [mock, loadAcademicPlans]);
 
   const [activeCategory, setActiveCategory] = useState<"all" | MainCategoryType>("all");
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState<string>("all");
@@ -375,6 +402,7 @@ export function useAdminContent(includeContributions = true) {
 
   return {
     materials,
+    isMock: mock,
     resources,
     pendingMaterials,
     isLoading,
@@ -398,6 +426,11 @@ export function useAdminContent(includeContributions = true) {
     formError,
     isUploading,
     availableCourses,
+    librarySubjects: subjects,
+    academicPlans,
+    areAcademicPlansLoading,
+    academicPlansError,
+    retryAcademicPlans: loadAcademicPlans,
     courseSuggestions,
     existingSubjects,
     filteredMaterials,
